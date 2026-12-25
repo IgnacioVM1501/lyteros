@@ -16,6 +16,7 @@ const NOMBRE_STAT = Object.fromEntries(STATS.map(s => [s[0], s[1]]));
 const RAZAS = [
   { id: 'humano', n: 'Humano', mas: '*', menos: '*', d: 'La raza principal del mundo. Elige dónde va su bono y su penalizador.' },
   { id: 'sucubo', n: 'Súcubo', mas: 'R', menos: 'S', d: 'Descendiente de dragones: piel escamosa, cuernos y vidas de hasta 190 años.' },
+  { id: 'elfo', n: 'Elfo', mas: 'R', menos: 'S', d: 'Orejas largas y porte fino. Aguanta mucho más de lo que aparenta.' },
   { id: 'nosferatu', n: 'Nosferatu', mas: 'A', menos: 'R', d: 'Piel pálida y colmillos. Puede comer de todo, pero necesita sangre.' },
   { id: 'cabra', n: 'Dawag cabra', mas: 'I', menos: 'P', d: 'Híbrido de cuernos curvos y mente rápida.' },
   { id: 'capibara', n: 'Dawag capibara', mas: 'C', menos: 'R', d: 'Híbrido tranquilo. Le cae bien a todo el mundo.' },
@@ -142,8 +143,8 @@ const ALINEA = [['Legal', 'Ilegal', 'Caótico'], ['Empático', 'Egoísta', 'Malo
 // Reglas donde el manual y el system prompt no coinciden: cada mesa elige.
 const REGLAS = [
   { id: 'inic', n: 'Iniciativa', op: [['tirada', '1d20 + Agilidad'], ['fija', 'Agilidad fija']] },
-  { id: 'dano', n: 'Daño', op: [['suma', 'El bono se suma'], ['minimo', 'El bono es el mínimo']] },
+  { id: 'dano', n: 'Daño', op: [['minimo', 'El bono es el mínimo'], ['suma', 'El bono se suma']] },
   { id: 'magia', n: 'Dificultad de la magia', op: [['tabla', 'Según nivel'], ['gm', 'La decide el GM']] },
   { id: 'tactica', n: 'Arma táctica a distancia', op: [['dif', '-2 a la dificultad'], ['repite', 'Repite 1 y 2']] },
 ];
-const REGLAS_BASE = { inic: 'tirada', dano: 'suma', magia: 'tabla', tactica: 'dif' };
+const REGLAS_BASE = { inic: 'tirada', dano: 'minimo', magia: 'tabla', tactica: 'dif' };
