@@ -117,6 +117,7 @@ function sanear(o) {
     ...(i.kit && { kit: 1 }), ...(i.on && { on: true }), ...(/^[a-z0-9]{6,24}$/.test(i.mio) && { mio: i.mio }) }));
   // las pociones de vida compradas antes curaban menos que en LyManager
   p.items.forEach(i => { const t = !i.mio && /^Poción de vida nv\. [1-6]$/.test(i.n) && TIENDA.find(x => x.n === i.n); if (t) Object.assign(i, { cura: t.cura, d: t.d, precio: t.p, dib: t.dib, col: t.col }); });
+  p.items.forEach(i => { if (!i.mio && i.n === 'Rango táctico') i.d = TIENDA.find(x => x.n === i.n).d; });
   p.items.forEach(i => { if (['melee', 'rango'].includes(i.k) && !i.dado) i.dado = '1d10'; });
   p.arma = p.items.some(i => i.id === o.arma) ? o.arma : null; p.armadura = p.items.some(i => i.id === o.armadura) ? o.armadura : null;
   p.tiradas = (Array.isArray(o.tiradas) ? o.tiradas : []).slice(0, 20).map(t => ({ q: txt(t?.q, 60), t: num(t?.t, -999, 9999), x: txt(t?.x, 120), h: num(t?.h, 0, 9e15) }));

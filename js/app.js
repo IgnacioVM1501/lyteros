@@ -5,6 +5,7 @@
   const DB = Almacen.datos;
 
   const TRAZOS = {
+    ayuda: 'M8 9a4 4 0 1 1 5.500 3.700c-1 .5-1.500 1.200-1.500 2.300M12 19h.01',
     volver: 'M15 5l-7 7 7 7', mapa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', girar: 'M20 11a8 8 0 1 0-2.500 6M20 5v6h-6', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
     pincel: 'M4 20c4 1 6-1 6-4a3 3 0 0 0-5-1c-1 1 0 3-1 5zM9 13L19 3l3 3-10 10', ficha: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', hab: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.300l6.100-.7z',
     bolsa: 'M6 9h12l2 12H4zM8.500 9V7a3.500 3.500 0 0 1 7 0v2', poder: 'M13 2L5 14h6l-1 8 9-13h-6z', libro: 'M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v14c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v14',
@@ -22,7 +23,7 @@
 
   let vista = {}, pestana = 'ficha', modo = 0, dist = 1, impacto = false, evento = null, tienda = 'melee', taller = null, borrador = null, pasoN = 0, cat = 'cuerpo', pila = [], girando = 0;
   const P0 = () => vista.p;
-  const guardar = () => { if (vista.tipo === 'pj') Almacen.guardar(vista.p); };
+  const guardar = () => { if (vista.tipo === 'pj' && !vista.demo) Almacen.guardar(vista.p); };
 
   // ---------- avisos y hojas ----------
   let tAviso;
@@ -92,7 +93,7 @@
   function lista() {
     const l = Object.values(DB.pj).sort((a, b) => b.act - a.act);
     pintarMundo(l[0]?.asp.escena || 'megapoli'); document.title = 'Lyteros';
-    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button></header>`;
+    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button><button class="redondo" data-a="guia" aria-label="Ver el recorrido">${ic('ayuda')}</button></header>`;
     if (!l.length) {
       app.innerHTML = `<main class="lista">${cab}<div class="vacio"><div class="escenario">${escena('megapoli')}<div class="actor vivo"></div></div><div class="texto"><strong>¿Quién eres en Lyteros?</strong><p class="suave">Elige tu raza, viste a tu personaje y juega con la ficha en la mano.</p><button class="bt fuerte" data-a="nuevo">Crear personaje</button><button class="bt" data-a="ejemplo">Probar con uno de ejemplo</button></div></div></main>`;
       const muta = () => { const r = azar(RAZAS).id; redibujar(aspectoAzar(r), azar(FIGURAS)[0]); };
@@ -453,7 +454,8 @@
       if (i.gasta) conEfecto(p, () => { if (!--i.cant) p.items = p.items.filter(x => x !== i); });
       guardar(); contenido(); hacerActivos(p, i);
     },
-    menu: () => abrir(P0().nombre, `<button class="opcion" data-a="aspecto">${ic('pincel')}Cambiar aspecto</button><button class="opcion" data-a="editar">${ic('editar')}Editar raza, puntos y trasfondo</button><button class="opcion" data-a="compartir">${ic('compartir')}Compartir o respaldar</button><button class="opcion" data-a="reglas">${ic('reglas')}Reglas de la mesa</button><button class="opcion" data-a="borrar">${ic('basura')}Borrar personaje</button>`),
+    guia: () => guia.empezar(),
+    menu: () => abrir(P0().nombre, `<button class="opcion" data-a="aspecto">${ic('pincel')}Cambiar aspecto</button><button class="opcion" data-a="editar">${ic('editar')}Editar raza, puntos y trasfondo</button><button class="opcion" data-a="compartir">${ic('compartir')}Compartir o respaldar</button><button class="opcion" data-a="reglas">${ic('reglas')}Reglas de la mesa</button><button class="opcion" data-a="guia">${ic('ayuda')}Ver el recorrido</button><button class="opcion" data-a="borrar">${ic('basura')}Borrar personaje</button>`),
     compartir: () => abrir('Compartir', `<p>Copia este código y envíalo. Quien lo reciba lo pega en «Traer un personaje», en la pantalla principal.</p><textarea class="codigo" id="codigo" readonly aria-label="Código del personaje" style="margin-top:12px">${aCodigo(P0())}</textarea><div class="apila"><button class="bt fuerte" data-a="copiar">Copiar código</button></div>`),
     copiar: async () => { const c = $('#codigo'); try { await navigator.clipboard.writeText(c.value); aviso('Código copiado'); } catch { c.focus(); c.select(); aviso('Mantén presionado el texto para copiarlo'); } },
     importar: () => abrir('Traer un personaje', `<p>Pega aquí el código que te compartieron.</p><textarea class="codigo" id="codigo" aria-label="Código del personaje" style="margin-top:12px" placeholder="LYTEROS1:…"></textarea><div class="apila"><button class="bt fuerte" data-a="traer">Agregar personaje</button></div>`),
@@ -539,9 +541,17 @@
   const mapa = crearMapa({ $, esc, ic, abrir, cerrar, aviso, mini, lanzar, d20, app, DB, ir, pintarMundo, verFicha: id => { pestana = 'ficha'; ir('pj-' + id); } });
   Object.assign(A, mapa.acciones);
 
+  // ---------- recorrido ----------
+  const guia = crearGuia({
+    $, esc, ic, app, A, reaccion, cambiaPV, quitarTirada, cerrar, aviso, ir, hayPj: () => Object.keys(DB.pj).length > 0, volver: () => ruta(),
+    verPj: (p, pes, mismo) => { clearInterval(girando); vista = { tipo: 'pj', p, demo: true }; modo = 0; dist = 1; impacto = false; if (mismo) return A.pestana(pes); pestana = pes; ficha(); },
+    verMapa: m => { clearInterval(girando); mapa.probar(m); if (m) { vista = { tipo: 'mapa', esc: 'devise' }; mapa.pantalla(); } },
+    verLista: () => { clearInterval(girando); mapa.probar(null); vista = { tipo: 'lista' }; lista(); },
+  });
+
   // ---------- rutas ----------
   function ruta() {
-    clearInterval(girando); cerrar(); quitarTirada(); Almacen.vaciar();
+    guia.cerrar(false); clearInterval(girando); cerrar(); quitarTirada(); Almacen.vaciar();
     const [, t, id] = location.hash.match(/^#(\w+)(?:-(\w+))?$/) || [], p = id && DB.pj[id];
     evento = null; impacto = false; modo = 0;
     if (t === 'pj' && p) { vista = { tipo: 'pj', p }; ficha(); }
@@ -554,7 +564,7 @@
   function leerBorrador() { try { return sanear(JSON.parse(localStorage.getItem('lyteros.borrador'))); } catch { return null; } }
 
   Almacen.leer();
-  Almacen.alCambiar = cambio => { if (!cambio) return; if (vista.tipo === 'lista') ruta(); else if (vista.tipo === 'pj' && DB.pj[vista.p.id] !== vista.p) ruta(); };
-  addEventListener('hashchange', ruta); ruta(); Almacen.nube();
+  Almacen.alCambiar = cambio => { if (!cambio || guia.activa) return; if (vista.tipo === 'lista') ruta(); else if (vista.tipo === 'pj' && DB.pj[vista.p.id] !== vista.p) ruta(); };
+  addEventListener('hashchange', ruta); ruta(); Almacen.nube(); if (vista.tipo === 'lista') guia.ofrecer();
   if ('serviceWorker' in navigator && !window.claude && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

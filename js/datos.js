@@ -99,7 +99,7 @@ const TIENDA = [
   { n: 'Hoja de Stalamina', k: 'melee', dado: '2d8', p: 90, fig: 'stalamina', d: 'Legendaria. Daño muy estable.' },
   { n: 'Arco o ballesta', k: 'rango', dado: '1d10', p: 10, fig: 'arco', d: 'Atacar seguro desde lejos.' },
   { n: 'Rango avanzado', k: 'rango', dado: '1d10', b: 1, p: 30, fig: 'ballesta', d: '+1 fijo al daño, a distancia.' },
-  { n: 'Rango táctico', k: 'rango', dado: '1d10', tac: 1, p: 40, fig: 'revolver', d: 'Arma equilibrada: su ventaja depende de las reglas de la mesa.' },
+  { n: 'Rango táctico', k: 'rango', dado: '1d10', tac: 1, p: 40, fig: 'revolver', d: 'Repite el daño si sacas 1 o 2.' },
   { n: 'Rango de guerra', k: 'rango', dado: '1d12', p: 65, fig: 'rifle', d: 'Gran calibre.' },
   { n: 'La escopeta', k: 'rango', dado: '2d8', p: 120, fig: 'escopeta', d: 'Devastadora, ruidosa y única.' },
   { n: 'Revólver de cuarzo', k: 'rango', dado: '2d8', p: 125, fig: 'revolver', d: 'Pieza rara, con cristal en el tambor.' },
@@ -164,6 +164,6 @@ const REGLAS = [
   { id: 'inic', n: 'Iniciativa', op: [['tirada', '1d20 + Agilidad'], ['fija', 'Agilidad fija']] },
   { id: 'dano', n: 'Daño', op: [['minimo', 'El bono es el mínimo'], ['suma', 'El bono se suma']] },
   { id: 'magia', n: 'Dificultad de la magia', op: [['tabla', 'Según nivel'], ['gm', 'La decide el GM']] },
-  { id: 'tactica', n: 'Arma táctica a distancia', op: [['dif', '-2 a la dificultad'], ['repite', 'Repite 1 y 2']] },
+  { id: 'tactica', n: 'Arma táctica a distancia', op: [['repite', 'Repite 1 y 2'], ['dif', '-2 a la dificultad']] },
 ];
-const REGLAS_BASE = { inic: 'tirada', dano: 'minimo', magia: 'tabla', tactica: 'dif' };
+const REGLAS_BASE = { inic: 'tirada', dano: 'minimo', magia: 'tabla', tactica: 'repite' };

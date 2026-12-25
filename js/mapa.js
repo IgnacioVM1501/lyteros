@@ -52,8 +52,9 @@ function sanearMesa(o) {
 const crearMapa = h => {
   const { $, esc, ic, abrir, cerrar, aviso, mini, lanzar, app, DB } = h, CARA = '62 -30 176 210', PRIMER = '72 14 156 166';
   let sel = null, z = 1, px = 0, py = 0, W = 1, H = 1, propio = null, reloj;
-  const M = () => (DB.mesa ||= mesaNueva());
-  const guarda = () => { clearTimeout(reloj); reloj = setTimeout(Almacen.local, 250); };
+  let prueba = null; // mapa de ejemplo del recorrido: no se guarda
+  const M = () => prueba || (DB.mesa ||= mesaNueva());
+  const guarda = () => { if (prueba) return; clearTimeout(reloj); reloj = setTimeout(Almacen.local, 250); };
   addEventListener('pagehide', () => DB.mesa && Almacen.local());
   const leerPropio = () => { if (propio) return propio; try { propio = JSON.parse(localStorage.getItem('lyteros.fondo')); } catch { /* sin fondo propio */ } return propio?.src?.startsWith('data:image/') ? propio : (propio = null); };
   const fondo = () => { const m = M(); if (m.fondo === 'propio') { const p = leerPropio(); if (p) return { n: 'Mi imagen', w: p.w, h: p.h, cas: .036, src: p.src }; m.fondo = 'bosque'; } return { ...MAPAS[m.fondo], src: m.fondo === 'vacio' ? null : `mapas/${m.fondo}.jpg` }; };
@@ -215,5 +216,5 @@ const crearMapa = h => {
     },
   };
   const hojaAgregarQuieta = () => { const y = $('#hoja').scrollTop; hojaAgregar(); $('#hoja').scrollTop = y; };
-  return { pantalla: () => { sel = null; pantalla(); }, acciones };
+  return { pantalla: () => { sel = null; pantalla(); }, acciones, probar: m => { prueba = m; } };
 };
