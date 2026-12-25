@@ -77,7 +77,7 @@ function tirarD20(modo) {
 function agregarItem(p, base, cant = 1) {
   const apilable = !EQUIPABLE.includes(base.k), ya = apilable && p.items.find(i => i.n === base.n && i.mio === base.mio);
   if (ya) { ya.cant += cant; return ya; }
-  const { p: precio, ...resto } = base, it = { id: nuevoId(), cant, k: 'util', ...resto, precio: precio || 0 };
+  const { p: precio, fam, niv, ...resto } = base, it = { id: nuevoId(), cant, k: 'util', ...resto, precio: precio || 0 };
   p.items.push(it); return it;
 }
 
@@ -115,6 +115,8 @@ function sanear(o) {
   for (const [h] of HABILIDADES) if (NOMBRE_STAT[o.habStat?.[h]]) p.habStat[h] = o.habStat[h];
   p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), cant: num(i.cant, 0, 9999, 1), precio: num(i.precio, 0, 999999), ...limpiarObjeto(i),
     ...(i.kit && { kit: 1 }), ...(i.on && { on: true }), ...(/^[a-z0-9]{6,24}$/.test(i.mio) && { mio: i.mio }) }));
+  // las pociones de vida compradas antes curaban menos que en LyManager
+  p.items.forEach(i => { const t = !i.mio && /^Poción de vida nv\. [1-6]$/.test(i.n) && TIENDA.find(x => x.n === i.n); if (t) Object.assign(i, { cura: t.cura, d: t.d, precio: t.p, dib: t.dib, col: t.col }); });
   p.items.forEach(i => { if (['melee', 'rango'].includes(i.k) && !i.dado) i.dado = '1d10'; });
   p.arma = p.items.some(i => i.id === o.arma) ? o.arma : null; p.armadura = p.items.some(i => i.id === o.armadura) ? o.armadura : null;
   p.tiradas = (Array.isArray(o.tiradas) ? o.tiradas : []).slice(0, 20).map(t => ({ q: txt(t?.q, 60), t: num(t?.t, -999, 9999), x: txt(t?.x, 120), h: num(t?.h, 0, 9e15) }));

@@ -292,10 +292,10 @@
   }
   function hojaTienda() {
     const p = P0(), mios = Object.values(DB.obj).sort((a, b) => b.act - a.act), tiene = p.dinero ?? 0;
-    const fila = (x, v, extra = '') => `<div class="objeto">${dib(x)}<div><h3>${esc(x.n)}</h3><p>${tienda === 'mios' ? resumen(x) : `${x.dado || x.mit ? resumen(x) + '. ' : ''}${x.d}`}</p></div><div class="apila" style="flex:none;margin:0;gap:6px;width:118px"><button class="bt fuerte" style="padding:6px 10px" data-a="comprar" data-v="${v}" ${tiene < x.p ? 'disabled' : ''} aria-label="${x.p ? `Comprar ${esc(x.n)} por ${x.p}` : `Tomar ${esc(x.n)}`}">${x.p ? x.p + ' ' + p.moneda : 'Tomar'}</button>${x.p ? `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="gratis" data-v="${v}" aria-label="Agregar ${esc(x.n)} sin pagar">Sin pagar</button>` : ''}${extra}</div></div>`;
+    const fila = (x, v, extra = '') => `<div class="objeto">${dib(x)}<div><h3>${esc(x.n)}</h3><p>${tienda === 'mios' ? resumen(x) : `${x.dado || x.mit || x.ef ? resumen(x) + '. ' : ''}${x.d}`}</p></div><div class="apila" style="flex:none;margin:0;gap:6px;width:118px"><button class="bt fuerte" style="padding:6px 10px" data-a="comprar" data-v="${v}" ${tiene < x.p ? 'disabled' : ''} aria-label="${x.p ? `Comprar ${esc(x.n)} por ${x.p}` : `Tomar ${esc(x.n)}`}">${x.p ? x.p + ' ' + p.moneda : 'Tomar'}</button>${x.p ? `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="gratis" data-v="${v}" aria-label="Agregar ${esc(x.n)} sin pagar">Sin pagar</button>` : ''}${extra}</div></div>`;
     abrir('Tienda', `<div class="cats" style="top:68px;margin-inline:-18px;padding-inline:18px">${[['mios', 'Mis objetos'], ...GRUPOS].map(([k, n]) => `<button data-a="tiendaCat" data-v="${k}" aria-pressed="${tienda === k}">${n}</button>`).join('')}</div><p class="suave" style="margin-bottom:8px">Tienes <strong>${tiene} ${p.moneda}</strong></p>
       ${tienda === 'mios' ? `${mios.length ? mios.map(o => fila({ ...paraMochila(o), p: o.p }, o.id, `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="editarObjeto" data-v="${o.id}" aria-label="Editar ${esc(o.n)}">Editar</button>`)).join('') : '<p style="margin:14px 0">Aquí aparecen los objetos que creas. Solo los ves tú, y sirven para todos tus personajes.</p>'}<button class="bt fuerte ancho" style="margin-top:14px" data-a="crearObjeto">${ic('martillo')}Crear objeto</button>`
-        : TIENDA.map((x, i) => (x.k === tienda ? fila(x, i) : '')).join('')}`);
+        : TIENDA.map((x, i) => { if (x.k !== tienda || (x.fam && x.niv !== (vista.niv?.[x.fam] || 1))) return ''; return x.fam ? `<div class="familia">${fila(x, i)}<div class="seg niveles" role="group" aria-label="Nivel de la poción">${[1, 2, 3, 4, 5, 6].map(n => `<button data-a="nivelPocion" data-v="${x.fam}" data-n="${n}" aria-pressed="${n === x.niv}" aria-label="Nivel ${n}">${n}</button>`).join('')}</div></div>` : fila(x, i); }).join('')}`);
   }
 
   // ---------- taller de objetos ----------
@@ -416,6 +416,7 @@
       guardar(); contenido();
     },
     botar: v => { const p = P0(), i = item(p, v), n = p.items.indexOf(i), eq = p.arma === v ? 'arma' : p.armadura === v ? 'armadura' : null; conEfecto(p, () => { p.items.splice(n, 1); if (eq) p[eq] = null; }); guardar(); cerrar(); contenido(); if (eq === 'arma') redibujar(p.asp); aviso(`Botaste ${i.n}`, 'Deshacer', () => { p.items.splice(n, 0, i); if (eq) p[eq] = v; Almacen.guardar(p); if (vista.p === p) { refrescarVida(); contenido(); if (eq === 'arma') redibujar(p.asp, figura(p)); } }); },
+    nivelPocion: (v, b) => { (vista.niv ||= {})[v] = +b.dataset.n; const y = hoja.scrollTop, x = $('.cats', hoja).scrollLeft; hojaTienda(); hoja.scrollTop = y; $('.cats', hoja).scrollLeft = x; },
     tienda: hojaTienda, tiendaCat: v => { tienda = v; const x = $('.cats', hoja).scrollLeft; hojaTienda(); $('.cats', hoja).scrollLeft = x; },
     comprar: v => { const p = P0(), x = deTienda(v); if (!x || (p.dinero ?? 0) < x.p || !cabe(p, x)) return; p.dinero = (p.dinero ?? 0) - (x.p || 0); recibe(p, x); },
     gratis: v => recibe(P0(), deTienda(v)),

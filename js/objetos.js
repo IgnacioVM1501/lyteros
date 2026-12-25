@@ -40,6 +40,7 @@ const DIBUJOS = {
   bomba: ['Bomba', c => L('M40 21 C44 10 52 14 54 7', TINTA, 7) + L('M40 21 C44 10 52 14 54 7', '#c98a3c', 3) + E(29, 39, 19, 19, c, 3.5) + P('M34 17 L45 24 L41 30 L30 23Z', '#8d8f9c', 3) + F('M17 34 a13 13 0 0 1 9 -9', '#fff', .55) + E(55, 7, 4, 4, '#ffd25a', 0)],
   engranaje: ['Engranaje', c => `<g transform="translate(32 32)">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a})">${P('M-6 -17 L-4.500 -27 H4.500 L6 -17Z', c, 3.5)}</g>`).join('')}</g>` + E(32, 32, 18, 18, c, 3.5) + E(32, 32, 7, 7, '#fff3df', 3.5)],
   comida: ['Comida', c => P('M8 38 C6 18 20 13 32 13 C44 13 58 18 56 38 C55 48 50 51 32 51 C14 51 9 48 8 38Z', c, 3.5) + L('M20 21 L25 32 M31 18 L36 30 M42 20 L47 31', tono(c, .5), 4)],
+  pico: ['Pico', c => P('M29 16 L36 16 L37 57 L28 57Z', MADERA, 3.5) + P('M5 25 C16 7 48 7 59 25 C48 18 40 17 32 17 C24 17 16 18 5 25Z', c, 3.5) + P('M26 10 H39 V21 H26Z', tono(c, -.25), 3)],
   cofre: ['Cofre', c => P('M8 28 C8 12 18 10 32 10 C46 10 56 12 56 28Z', c, 3.5) + P('M8 27 H56 V54 H8Z', tono(c, -.15), 3.5) + P('M26 23 H38 V36 H26Z', LATON, 3) + E(32, 29, 2.5, 2.5, TINTA, 0)],
 };
 const dibujoObjeto = i => `<svg viewBox="0 0 64 64" class="mini-obj" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">${DIBUJOS[i.dib][1](i.col || COLORES[0])}</g></svg>`;

@@ -80,7 +80,17 @@ const TRASFONDOS = [
   { id: 'detective', n: 'Detective', h: 'investigacion', r: ['Instinto de sabueso', 'Detecta contradicciones o detalles fuera de lugar.'], arma: ['Revólver', 'rango', 'revolver'], arm: ['Gabardina', 1, 'gabardina'], obj: [['Lupa de detective', 1]] },
 ];
 
-// Tienda. k: melee | rango | armadura | alquimia | util
+// Pociones por nivel (precios y efectos de LyManager): [familia, color, precios nv. 1-6, datos según nivel]
+const POCIONES = [
+  ['Vida', '#d5344c', [3, 5, 7, 9, 11, 13], l => ({ cura: l * 2 + 2, d: `Cura ${l * 2 + 2} PV.` })],
+  ...[['Fuerza', 'F', '#e2873b'], ['Agilidad', 'A', '#e8c445'], ['Inteligencia', 'I', '#3a7fc4']].map(([n, s, c]) => [n, c, [15, 25, 40, 60, 90, 130], l => ({ uso: 'activo', gasta: true, ef: [{ t: 'stat', k: s, n: l }], d: 'Dura hasta que termines su efecto.' })]),
+  ['Veneno', '#58a55c', [10, 20, 35, 55, 80, 110], l => ({ uso: 'activo', gasta: true, d: `El objetivo pierde ${l} PV por ronda.` })],
+  ['Ácido', '#b4cf3c', [10, 20, 35, 55, 80, 110], l => ({ uso: 'activo', gasta: true, d: `Quita ${l} a la armadura del objetivo.` })],
+  ['Fuego', '#ff7a2f', [10, 20, 35, 55, 80, 110], l => ({ gasta: true, ef: [{ t: 'hiere', dado: '1d10', n: l }], d: 'Se lanza y estalla.' })],
+];
+
+// Tienda: catálogo de LyManager, más lo que solo está en el manual (mesa de alquimia, disfraces y armazón) y las drogas.
+// k: melee | rango | armadura | alquimia | util
 const TIENDA = [
   { n: 'Arma básica', k: 'melee', dado: '1d10', p: 0, fig: 'daga', d: 'Equipo estándar. Sin bonos.' },
   { n: 'Arma avanzada', k: 'melee', dado: '1d10', b: 1, p: 15, fig: 'espada', d: 'Acero templado: +1 fijo al daño.' },
@@ -92,23 +102,27 @@ const TIENDA = [
   { n: 'Rango táctico', k: 'rango', dado: '1d10', tac: 1, p: 40, fig: 'revolver', d: 'Arma equilibrada: su ventaja depende de las reglas de la mesa.' },
   { n: 'Rango de guerra', k: 'rango', dado: '1d12', p: 65, fig: 'rifle', d: 'Gran calibre.' },
   { n: 'La escopeta', k: 'rango', dado: '2d8', p: 120, fig: 'escopeta', d: 'Devastadora, ruidosa y única.' },
+  { n: 'Revólver de cuarzo', k: 'rango', dado: '2d8', p: 125, fig: 'revolver', d: 'Pieza rara, con cristal en el tambor.' },
+  { n: 'Revólver Cisne Negro', k: 'rango', dado: '2d8', p: 200, fig: 'revolver', d: 'Arma única.' },
   { n: 'Ropas o pieles', k: 'armadura', mit: 1, p: 10, d: 'Protección mínima.' },
   { n: 'Cota de malla', k: 'armadura', mit: 2, p: 35, d: 'Protección media.' },
   { n: 'Armadura de placas', k: 'armadura', mit: 3, p: 100, d: 'Protección pesada, de élite.' },
   { n: 'Armadura dragónica', k: 'armadura', mit: 4, p: 600, d: 'Legendaria. Casi indestructible.' },
   { n: 'Kit de alquimia', k: 'alquimia', p: 2, d: 'Materiales para fabricar 1 poción. Requiere mesa.' },
   { n: 'Mesa de alquimia', k: 'alquimia', p: 70, d: 'Laboratorio necesario para fabricar pociones.' },
-  ...[[1, 3], [2, 6], [3, 12], [4, 20], [5, 32], [6, 45]].map(([l, p]) => ({ n: 'Poción de vida nv. ' + l, k: 'alquimia', cura: l * 2, p, d: `Cura ${l * 2} PV.` })),
+  ...POCIONES.flatMap(([n, col, ps, f]) => ps.map((p, i) => ({ n: `Poción de ${n.toLowerCase()} nv. ${i + 1}`, k: 'alquimia', fam: n, niv: i + 1, dib: 'frasco', col, p, ...f(i + 1) }))),
   // El precio de las drogas no está definido: lo pone el GM
   { n: 'Sik', k: 'droga', p: 0, dib: 'gema', col: '#58a55c', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'A', n: 2 }, { t: 'stat', k: 'I', n: -2 }], d: 'Mineral verde en polvo. Estimulante. En dosis altas provoca alucinaciones y puede matar.' },
   { n: 'Viter', k: 'droga', p: 0, dib: 'frasco', col: '#d9739b', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'R', n: 2 }, { t: 'stat', k: 'A', n: -2 }], d: 'Té de una flor rosada de cinco pétalos. Relaja los músculos.' },
   { n: 'Phantom', k: 'droga', p: 0, dib: 'frasco', col: '#35b5b0', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'C', n: 2 }, { t: 'stat', k: 'P', n: -2 }], d: 'Gas turquesa que se inhala al instante. Alucinógeno, adictivo desde la primera vez.' },
   { n: 'Vendajes', k: 'util', p: 1, vend: 1, d: 'Cura 1d4 + Supervivencia fuera de combate.' },
-  { n: 'Cigarros', k: 'util', p: 3, d: 'Fumar tras un evento da +10% de XP. Máximo uno por evento.' },
+  { n: 'Cigarros', k: 'util', p: 2, d: 'Fumar tras un evento da +10% de XP. Máximo uno por evento.' },
   { n: 'Cuerda (15 m)', k: 'util', p: 2, d: 'Para escalar, atar o asegurar carga.' },
   { n: 'Yesca eterna', k: 'util', p: 5, d: 'Enciende fuego en 1 turno bajo lluvia o viento.' },
   { n: 'Botella de licor', k: 'util', p: 5, d: 'Desinfectante, soborno o combustible.' },
   { n: 'Piedra de afilar', k: 'util', p: 5, d: 'En un descanso: +1 de daño al primer ataque del siguiente combate.' },
+  { n: 'Pico', k: 'util', p: 3, dib: 'pico', col: '#8d8f9c', d: 'Herramienta para romper roca.' },
+  { n: 'Bomba de humo', k: 'util', p: 7, dib: 'bomba', col: '#6f7885', uso: 'activo', gasta: true, d: 'Distracción o cobertura.' },
   { n: 'Disfraz básico', k: 'util', p: 5, d: 'Ropa común, sin bonos.' },
   { n: 'Farol de aceite', k: 'util', p: 8, d: 'Ilumina 10 m. Sirve de molotov improvisado.' },
   { n: 'Kit de ganzúas', k: 'util', p: 12, d: 'Abre cerraduras. Se rompe si fallas por 5 o más.' },
