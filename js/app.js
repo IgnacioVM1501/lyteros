@@ -5,7 +5,7 @@
   const DB = Almacen.datos;
 
   const TRAZOS = {
-    volver: 'M15 5l-7 7 7 7', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
+    volver: 'M15 5l-7 7 7 7', mapa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', girar: 'M20 11a8 8 0 1 0-2.500 6M20 5v6h-6', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
     pincel: 'M4 20c4 1 6-1 6-4a3 3 0 0 0-5-1c-1 1 0 3-1 5zM9 13L19 3l3 3-10 10', ficha: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', hab: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.300l6.100-.7z',
     bolsa: 'M6 9h12l2 12H4zM8.500 9V7a3.500 3.500 0 0 1 7 0v2', poder: 'M13 2L5 14h6l-1 8 9-13h-6z', libro: 'M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v14c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v14',
     dado: 'M12 2l9 5.500v9L12 22l-9-5.500v-9zM12 7l5 8H7zM12 2v5M21 7.500L17 15M3 7.500L7 15', reglas: 'M12 4v16M5 20h14M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', pegar: 'M12 4v11M7 11l5 5 5-5M4 20h16', compartir: 'M12 16V4M7 8l5-5 5 5M4 14v6h16v-6', basura: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
@@ -51,7 +51,7 @@
   // ---------- tiradas ----------
   let tRes;
   async function lanzar({ titulo, dados, total, detalle, cd, natural, boton }) {
-    const t = $('#tirada'), r = $('#resultado'), c = ESCENAS[P0()?.asp?.escena || borrador?.asp.escena || 'megapoli'].c;
+    const t = $('#tirada'), r = $('#resultado'), c = ESCENAS[P0()?.asp?.escena || vista.esc || borrador?.asp.escena || 'megapoli'].c;
     clearTimeout(tRes); r.className = ''; r.style.visibility = ''; t.classList.add('on'); vibra(18);
     if (!await Dados.tirar($('#lienzo'), dados, c.acento, '#2a1830')) return;
     const ok = cd == null ? null : total >= cd, nat = natural === 20 ? 'Veinte natural. ' : natural === 1 ? 'Uno natural. ' : '';
@@ -92,7 +92,7 @@
   function lista() {
     const l = Object.values(DB.pj).sort((a, b) => b.act - a.act);
     pintarMundo(l[0]?.asp.escena || 'megapoli'); document.title = 'Lyteros';
-    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button></header>`;
+    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button></header>`;
     if (!l.length) {
       app.innerHTML = `<main class="lista">${cab}<div class="vacio"><div class="escenario">${escena('megapoli')}<div class="actor vivo"></div></div><div class="texto"><strong>¿Quién eres en Lyteros?</strong><p class="suave">Elige tu raza, viste a tu personaje y juega con la ficha en la mano.</p><button class="bt fuerte" data-a="nuevo">Crear personaje</button><button class="bt" data-a="ejemplo">Probar con uno de ejemplo</button></div></div></main>`;
       const muta = () => { const r = azar(RAZAS).id; redibujar(aspectoAzar(r), azar(FIGURAS)[0]); };
@@ -108,7 +108,7 @@
   // ---------- ficha ----------
   function ficha() {
     const p = P0(); pintarMundo(p.asp.escena); document.title = 'Lyteros';
-    app.innerHTML = `<main class="ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p))}</div><div class="sobre"><button class="redondo" data-a="inicio" aria-label="Volver a personajes">${ic('volver')}</button><span class="fila"><button class="redondo" data-a="aspecto" aria-label="Cambiar aspecto">${ic('pincel')}</button><button class="redondo" data-a="menu" aria-label="Más opciones">${ic('menu')}</button></span></div></div>
+    app.innerHTML = `<main class="ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p))}</div><div class="sobre"><button class="redondo" data-a="inicio" aria-label="Volver a personajes">${ic('volver')}</button><span class="fila"><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="aspecto" aria-label="Cambiar aspecto">${ic('pincel')}</button><button class="redondo" data-a="menu" aria-label="Más opciones">${ic('menu')}</button></span></div></div>
       <section class="panel"><div class="cabecera"><div><h1>${esc(p.nombre)}</h1><p>${esc(subtitulo(p))}${trasDe(p) ? `. ${esc(trasDe(p).n)}` : ''}</p></div><div class="nivel"><b id="nivel">${p.nivel}</b>nivel</div></div><div class="vida">${vial(p)}</div><div id="cont" role="tabpanel"></div></section>
       <nav class="pestanas" role="tablist">${[['ficha', 'Ficha', 'ficha'], ['habilidades', 'Habilidades', 'hab'], ['mochila', 'Mochila', 'bolsa'], ['poderes', 'Poderes', 'poder'], ['historia', 'Historia', 'libro']].map(([k, n, i]) => `<button role="tab" data-a="pestana" data-v="${k}" aria-selected="${pestana === k}">${ic(i)}${n}</button>`).join('')}</nav></main>`;
     contenido();
@@ -524,6 +524,10 @@
   addEventListener('pointermove', e => { mov.x = e.clientX / innerWidth * 2 - 1; pide(); }, { passive: true });
   addEventListener('scroll', pide, { passive: true });
 
+  // ---------- mapa de combate ----------
+  const mapa = crearMapa({ $, esc, ic, abrir, cerrar, aviso, mini, lanzar, d20, app, DB, ir, pintarMundo, verFicha: id => { pestana = 'ficha'; ir('pj-' + id); } });
+  Object.assign(A, mapa.acciones);
+
   // ---------- rutas ----------
   function ruta() {
     clearInterval(girando); cerrar(); quitarTirada(); Almacen.vaciar();
@@ -532,6 +536,7 @@
     if (t === 'pj' && p) { vista = { tipo: 'pj', p }; ficha(); }
     else if ((t === 'editar' || t === 'aspecto') && p) { vista = { tipo: t }; borrador = structuredClone(p); pila = []; crear(); }
     else if (t === 'nuevo') { vista = { tipo: 'nuevo' }; if (!borrador || DB.pj[borrador.id]) { borrador = leerBorrador() || personajeNuevo(); pasoN = 0; } pila = []; crear(); }
+    else if (t === 'mapa') { vista = { tipo: 'mapa', esc: Object.values(DB.pj).sort((a, b) => b.act - a.act)[0]?.asp.escena }; mapa.pantalla(); }
     else { vista = { tipo: 'lista' }; if (borrador && DB.pj[borrador.id]) borrador = null; borrador ||= leerBorrador(); lista(); }
     scrollTo(0, 0);
   }

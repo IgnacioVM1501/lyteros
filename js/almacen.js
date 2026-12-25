@@ -2,7 +2,7 @@
 // Hay dos listas privadas: personajes (pj) y objetos creados (obj).
 const Almacen = (() => {
   const CLAVE = 'lyteros.v1';
-  const datos = { pj: {}, borrados: {}, obj: {}, objBorrados: {}, reglas: { ...REGLAS_BASE }, reglasV: 2 };
+  const datos = { pj: {}, borrados: {}, obj: {}, objBorrados: {}, reglas: { ...REGLAS_BASE }, reglasV: 2, mesa: null };
   const LISTAS = { pj: { m: datos.pj, x: datos.borrados, sana: p => sanear(p), ruta: id => `data/users/${id}` }, obj: { m: datos.obj, x: datos.objBorrados, sana: o => sanearObjeto(o), ruta: id => `data/users/${id}/lists/objetos` } };
   let falla = false, alCambiar = () => {}, reloj;
   const pend = new Set();
@@ -12,7 +12,7 @@ const Almacen = (() => {
     try {
       const o = JSON.parse(localStorage.getItem(CLAVE)); if (!o) return;
       for (const [k, l] of Object.entries(LISTAS)) for (const x of Object.values(o[k] || {})) { const v = l.sana(x); if (v) l.m[v.id] = v; }
-      Object.assign(datos.borrados, o.borrados); Object.assign(datos.objBorrados, o.objBorrados);
+      datos.mesa = sanearMesa(o.mesa); Object.assign(datos.borrados, o.borrados); Object.assign(datos.objBorrados, o.objBorrados);
       for (const r of REGLAS) if (r.op.some(q => q[0] === o.reglas?.[r.id])) datos.reglas[r.id] = o.reglas[r.id];
       // antes el daño venía en «suma» sin que nadie lo eligiera: una sola vez pasa al nuevo valor predefinido
       if (!(o.reglasV >= 2)) datos.reglas.dano = REGLAS_BASE.dano;
