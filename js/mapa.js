@@ -198,8 +198,8 @@ const crearMapa = h => {
     mapaBicho: v => { const { n, ...b } = BESTIARIO[v], f = pon({ tam: 1, b: 0, ...structuredClone(b), id: nuevoId(), t: 'enemigo', n: numerado(n), max: b.pv }, .32); pie(); hojaAgregarQuieta(); aviso(`${f.n}: en el mapa`); },
     mapaPv: v => {
       const f = ficha(sel); if (!f) return; const antes = vida(f)[0];
-      if (f.t === 'pj') { const p = pjDe(f); p.dano = Math.min(pvMax(p), Math.max(0, p.dano - v)); Almacen.guardar(p); } else { f.pv = Math.min(f.max, Math.max(0, f.pv + +v)); guarda(); }
-      const d = vida(f)[0] - antes; pintar(); pie(); if (d) $(`[data-t="${f.id}"]`)?.classList.add(d < 0 ? 'duele' : 'sana'); if (d < 0 && !vida(f)[0]) aviso(`${nombre(f)} cae a 0 PV`);
+      if (f.t === 'pj') { const p = pjDe(f); if (!antes && v > 0) return aviso(`${p.nombre} está sin vida. Revívelo desde su ficha`, 'Abrir ficha', () => h.verFicha(p.id)); p.dano = Math.min(pvMax(p), Math.max(0, p.dano - v)); Almacen.guardar(p); } else { f.pv = Math.min(f.max, Math.max(0, f.pv + +v)); guarda(); }
+      const d = vida(f)[0] - antes; pintar(); pie(); if (d) $(`[data-t="${f.id}"]`)?.classList.add(d < 0 ? 'duele' : 'sana'); if (d < 0 && !vida(f)[0]) aviso(f.t === 'pj' ? `${nombre(f)} murió` : `${nombre(f)} cae a 0 PV`, 'Deshacer', () => { if (f.t === 'pj') { pjDe(f).dano = pvMax(pjDe(f)) - antes; Almacen.guardar(pjDe(f)); } else { f.pv = antes; guarda(); } pintar(); pie(); });
     },
     mapaRadio: v => { const f = ficha(sel); f.tam = Math.min(20, Math.max(1, f.tam + +v)); pintar(); pie(); guarda(); },
     mapaTam: () => { const f = ficha(sel), i = TAMANOS.findIndex(t => t[0] === f.tam); f.tam = TAMANOS[(i + 1) % TAMANOS.length][0]; pintar(); pie(); guarda(); },

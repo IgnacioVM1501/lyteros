@@ -30,12 +30,13 @@ const RAZAS = [
   { id: 'zorro', n: 'Dawag zorro', mas: 'C', menos: 'R', d: 'Híbrido encantador. Quizás demasiado.' },
   { id: 'murcielago', n: 'Dawag murciélago', mas: 'P', menos: 'C', d: 'Híbrido de orejas inmensas y pocas palabras.' },
   { id: 'polilla', n: 'Dawag polilla', mas: 'I', menos: 'F', d: 'Híbrido de antenas suaves, atraído por la luz.' },
-  { id: 'pixie', n: 'Pixie', mas: null, menos: null, d: 'El manual la nombra, pero aún no le da bonos.' },
+  { id: 'conejo', n: 'Dawag conejo', mas: 'A', menos: 'R', d: 'Híbrido de orejas largas: cuando lo ves, ya se movió.' },
+  { id: 'pixie', n: 'Pixie', mas: 'A', menos: 'F', d: 'Alas de insecto y poca fuerza. Difícil de alcanzar.' },
 ];
 
 const HABILIDADES = [
   ['arcanos', 'Arcanos', 'I'], ['religion', 'Religión', 'I'], ['atletismo', 'Atletismo', 'F'],
-  ['sigilo', 'Sigilo', 'A'], ['engano', 'Engaño', 'C'], ['supervivencia', 'Supervivencia', 'P'],
+  ['sigilo', 'Sigilo', 'A'], ['empatico', 'Empático', 'C'], ['engano', 'Engaño', 'C'], ['supervivencia', 'Supervivencia', 'P'],
   ['intimidacion', 'Intimidación', 'C'], ['animales', 'Animales', 'C'], ['investigacion', 'Investigación', 'I'],
   ['hackeo', 'Hackeo', 'I'], ['manos', 'Juego de manos', 'A'], ['interpretacion', 'Interpretación', 'C'],
   ['persuasion', 'Persuasión', 'C'],
@@ -98,6 +99,10 @@ const TIENDA = [
   { n: 'Kit de alquimia', k: 'alquimia', p: 2, d: 'Materiales para fabricar 1 poción. Requiere mesa.' },
   { n: 'Mesa de alquimia', k: 'alquimia', p: 70, d: 'Laboratorio necesario para fabricar pociones.' },
   ...[[1, 3], [2, 6], [3, 12], [4, 20], [5, 32], [6, 45]].map(([l, p]) => ({ n: 'Poción de vida nv. ' + l, k: 'alquimia', cura: l * 2, p, d: `Cura ${l * 2} PV.` })),
+  // El precio de las drogas no está definido: lo pone el GM
+  { n: 'Sik', k: 'droga', p: 0, dib: 'gema', col: '#58a55c', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'A', n: 2 }, { t: 'stat', k: 'I', n: -2 }], d: 'Mineral verde en polvo. Estimulante. En dosis altas provoca alucinaciones y puede matar.' },
+  { n: 'Viter', k: 'droga', p: 0, dib: 'frasco', col: '#d9739b', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'R', n: 2 }, { t: 'stat', k: 'A', n: -2 }], d: 'Té de una flor rosada de cinco pétalos. Relaja los músculos.' },
+  { n: 'Phantom', k: 'droga', p: 0, dib: 'frasco', col: '#35b5b0', uso: 'activo', gasta: true, ef: [{ t: 'stat', k: 'C', n: 2 }, { t: 'stat', k: 'P', n: -2 }], d: 'Gas turquesa que se inhala al instante. Alucinógeno, adictivo desde la primera vez.' },
   { n: 'Vendajes', k: 'util', p: 1, vend: 1, d: 'Cura 1d4 + Supervivencia fuera de combate.' },
   { n: 'Cigarros', k: 'util', p: 3, d: 'Fumar tras un evento da +10% de XP. Máximo uno por evento.' },
   { n: 'Cuerda (15 m)', k: 'util', p: 2, d: 'Para escalar, atar o asegurar carga.' },
@@ -117,7 +122,7 @@ const TIENDA = [
   { n: 'Disfraz perfecto', k: 'util', p: 100, d: 'Identidad falsa completa: desventaja para descubrirte.' },
   { n: 'Armazón maestro', k: 'util', p: 150, d: 'Chasis para fusionar dos mejoras con un Maestro Armero.' },
 ];
-const GRUPOS = [['melee', 'Cuerpo a cuerpo'], ['rango', 'A distancia'], ['armadura', 'Armaduras'], ['alquimia', 'Alquimia'], ['util', 'Utilidad']];
+const GRUPOS = [['melee', 'Cuerpo a cuerpo'], ['rango', 'A distancia'], ['armadura', 'Armaduras'], ['alquimia', 'Alquimia'], ['droga', 'Drogas'], ['util', 'Utilidad']];
 
 // [nombre, dados de daño o null, texto]
 const HECHIZOS = {

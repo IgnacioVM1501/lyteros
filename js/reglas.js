@@ -30,8 +30,9 @@ const total = o => Object.values(o).reduce((a, b) => a + b, 0);
 // puntos ganados menos gastados
 const libres = p => ({
   pts: 32 + (p.nivel - 1) - total(p.pts),
-  cls: 3 + Math.floor(p.nivel / 5) - total(p.cls),
-  hab: 5 + Math.floor(p.nivel / 3) - total(p.hab),
+  // como en LyManager: cada 5 y cada 3 niveles después del primero
+  cls: 3 + Math.floor((p.nivel - 1) / 5) - total(p.cls),
+  hab: 6 + Math.floor((p.nivel - 1) / 3) - total(p.hab),
 });
 const pvMax = p => Math.max(1, (p.pvBase ?? 10 + modBase(p, 'R')) + (p.nivel - 1) + (p.pvExtra || 0) + suma(p, 'pv'));
 const pv = p => Math.max(0, pvMax(p) - p.dano);
@@ -42,24 +43,28 @@ const mitig = p => Math.max(0, mod(p, 'R') + (armaduraDe(p)?.mit || 0) + suma(p,
 const movimiento = p => Math.max(0, mod(p, 'A') + suma(p, 'mov'));
 
 const claseMayor = p => CLASES.filter(c => p.cls[c.id]).sort((a, b) => p.cls[b.id] - p.cls[a.id]);
-const maestria = p => CLASES.some(c => p.cls[c.id] >= 4);
+// Maestría: Berserker 4 con armas cuerpo a cuerpo, Soldado 4 con armas a distancia
+const maestria = (p, a) => p.cls[a.k === 'melee' ? 'berserker' : 'soldado'] >= 4;
 
 // "2d8" -> [2, 8]
 const partes = d => d.split('d').map(Number);
 // Nivel 4 de clase: d6 > d8 > d10 > d12 > d12 con ventaja
 function dadoArma(p, a) {
   const [n, c] = partes(a.dado), sube = { 6: 8, 8: 10, 10: 12 };
-  if (n > 1 || !maestria(p)) return { n, c, v: 0 };
-  return c === 12 ? { n: 1, c: 12, v: 1 } : { n: 1, c: sube[c] || c, v: 0 };
+  if (!maestria(p, a)) return { n, c, v: 0 };
+  return c === 12 && n === 1 ? { n: 1, c: 12, v: 1 } : { n, c: sube[c] || c, v: 0 };
 }
 const textoDado = d => (d.v ? `2d${d.c} con ventaja` : `${d.n}d${d.c}`);
 
+// Matriz de dominio: fila = nivel de Hechicero, columna = nivel del hechizo. 0 = sale solo, sin tirar
+const MATRIZ = { 1: [12], 2: [10, 14], 3: [8, 12, 15], 4: [6, 10, 14, 16], 5: [0, 8, 12, 15, 18], 6: [0, 0, 10, 14, 16, 20] };
 function cdMagia(p, nivelHechizo) {
-  const h = p.cls.hechicero;
-  if (h >= 6 && nivelHechizo === 6) return 18;
-  if ((h === 4 && nivelHechizo === 1) || (h >= 5 && nivelHechizo <= 2)) return 10;
-  return 15;
+  return MATRIZ[p.cls.hechicero]?.[nivelHechizo - 1] ?? 15;
 }
+
+// Carga: cada objeto ocupa 1 espacio (o lo que diga) y el límite es el valor de Fuerza. El dinero no cuenta.
+const peso = i => i.esp ?? 1;
+const carga = p => p.items.reduce((t, i) => t + peso(i) * i.cant, 0), cargaMax = p => valor(p, 'F');
 
 const d = c => 1 + Math.floor(Math.random() * c);
 // modo: 1 ventaja, -1 desventaja. Devuelve los dados para dibujar y el que cuenta.
