@@ -10,7 +10,7 @@ function personajeNuevo() {
   return {
     id: nuevoId(), act: Date.now(), nombre: '', raza: 'humano', mas: 'F', menos: 'S', nivel: 1, xp: 0,
     pts: ceros(STATS.map(s => s[0])), cls: ceros(CLASES.map(c => c.id)), hab: ceros(HABILIDADES.map(h => h[0])), habStat: {},
-    trasfondo: null, pvBase: null, pvExtra: 0, dano: 0, dinero: null, moneda: 'BRX', items: [], arma: null, armadura: null,
+    trasfondo: null, pvBase: null, pvExtra: 0, dano: 0, dinero: null, moneda: 'BRX', otro: 0, items: [], arma: null, armadura: null,
     alinea: ['Legal', 'Empático'], origen: 'Megapoli', historia: '', extras: '', tiradas: [], asp: { ...ASPECTO_BASE },
   };
 }
@@ -62,9 +62,13 @@ function cdMagia(p, nivelHechizo) {
   return MATRIZ[p.cls.hechicero]?.[nivelHechizo - 1] ?? 15;
 }
 
-// Carga: cada objeto ocupa 1 espacio (o lo que diga) y el límite es el valor de Fuerza. El dinero no cuenta.
+// Espacios, como en LyManager: cada TIPO de objeto ocupa 1 (o lo que diga) sin importar la cantidad,
+// cada moneda que tengas ocupa medio, y el límite es el valor de Fuerza.
 const peso = i => i.esp ?? 1;
-const carga = p => p.items.reduce((t, i) => t + peso(i) * i.cant, 0), cargaMax = p => valor(p, 'F');
+const tipo = i => `${i.mio || ''}|${i.n}`;
+const carga = p => { const t = new Map(p.items.filter(i => i.cant > 0).map(i => [tipo(i), peso(i)])); return Math.round(([...t.values()].reduce((a, b) => a + b, 0) + ((p.dinero > 0) + (p.otro > 0)) * .5) * 100) / 100; };
+const yaLleva = (p, x) => p.items.some(i => i.cant > 0 && tipo(i) === tipo(x));
+const cargaMax = p => valor(p, 'F');
 
 const d = c => 1 + Math.floor(Math.random() * c);
 // modo: 1 ventaja, -1 desventaja. Devuelve los dados para dibujar y el que cuenta.
@@ -75,7 +79,7 @@ function tirarD20(modo) {
 }
 
 function agregarItem(p, base, cant = 1) {
-  const apilable = !EQUIPABLE.includes(base.k), ya = apilable && p.items.find(i => i.n === base.n && i.mio === base.mio);
+  const suelto = !EQUIPABLE.includes(base.k), ya = p.items.find(i => tipo(i) === tipo(base) && i.k === base.k && (suelto || (i.fig === base.fig && !i.kit === !base.kit)));
   if (ya) { ya.cant += cant; return ya; }
   const { p: precio, fam, niv, ...resto } = base, it = { id: nuevoId(), cant, k: 'util', ...resto, precio: precio || 0 };
   p.items.push(it); return it;
@@ -110,10 +114,10 @@ function sanear(o) {
   const mapa = (x, base, M) => Object.fromEntries(Object.keys(base).map(k => [k, num(x?.[k], 0, M)]));
   const p = { ...b, id: /^[a-z0-9]{6,24}$/.test(o.id) ? o.id : b.id, act: num(o.act, 0, 9e15, Date.now()), nombre: txt(o.nombre, 60), raza: RAZAS.some(r => r.id === o.raza) ? o.raza : 'humano',
     mas: NOMBRE_STAT[o.mas] ? o.mas : 'F', menos: NOMBRE_STAT[o.menos] ? o.menos : 'S', nivel: num(o.nivel, 1, 99, 1), xp: num(o.xp, 0, 99999), pts: mapa(o.pts, b.pts, 99), cls: mapa(o.cls, b.cls, 6), hab: mapa(o.hab, b.hab, 5),
-    trasfondo: TRASFONDOS.some(t => t.id === o.trasfondo) ? o.trasfondo : null, pvBase: o.pvBase == null ? null : num(o.pvBase, 1, 999, 10), pvExtra: num(o.pvExtra, -999, 999), dano: num(o.dano, 0, 9999), dinero: o.dinero == null ? null : num(o.dinero, 0, 9999999), moneda: o.moneda === 'TKN' ? 'TKN' : 'BRX',
+    trasfondo: TRASFONDOS.some(t => t.id === o.trasfondo) ? o.trasfondo : null, pvBase: o.pvBase == null ? null : num(o.pvBase, 1, 999, 10), pvExtra: num(o.pvExtra, -999, 999), dano: num(o.dano, 0, 9999), dinero: o.dinero == null ? null : num(o.dinero, 0, 9999999), moneda: o.moneda === 'TKN' ? 'TKN' : 'BRX', otro: num(o.otro, 0, 9999999),
     alinea: ALINEA.map((l, i) => (l.includes(o.alinea?.[i]) ? o.alinea[i] : l[0])), origen: LUGARES.includes(o.origen) ? o.origen : 'Megapoli', historia: txt(o.historia, 20000), extras: txt(o.extras, 20000) };
   for (const [h] of HABILIDADES) if (NOMBRE_STAT[o.habStat?.[h]]) p.habStat[h] = o.habStat[h];
-  p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), cant: num(i.cant, 0, 9999, 1), precio: num(i.precio, 0, 999999), ...limpiarObjeto(i),
+  p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), cant: num(i.cant, 0, 99999, 1), precio: num(i.precio, 0, 999999), ...limpiarObjeto(i),
     ...(i.kit && { kit: 1 }), ...(i.on && { on: true }), ...(/^[a-z0-9]{6,24}$/.test(i.mio) && { mio: i.mio }) }));
   // las pociones de vida compradas antes curaban menos que en LyManager
   p.items.forEach(i => { const t = !i.mio && /^Poción de vida nv\. [1-6]$/.test(i.n) && TIENDA.find(x => x.n === i.n); if (t) Object.assign(i, { cura: t.cura, d: t.d, precio: t.p, dib: t.dib, col: t.col }); });

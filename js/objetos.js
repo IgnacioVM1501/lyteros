@@ -60,7 +60,7 @@ function limpiarObjeto(o) {
     n: txt(o.n, 80), k: GRUPOS.some(g => g[0] === o.k) ? o.k : 'util', d: txt(o.d, 600),
     ...(/^[1-9]d(4|6|8|10|12|20)$/.test(o.dado) && { dado: o.dado }), ...(o.b && { b: num(o.b, -20, 20) }), ...(o.tac && { tac: 1 }), ...(o.mit && { mit: num(o.mit, 0, 20) }),
     ...(o.cura && { cura: num(o.cura, 0, 99) }), ...(o.vend && { vend: 1 }), ...(ARMAS[o.fig] && { fig: o.fig }), ...(DIBUJOS[o.dib] && { dib: o.dib }), ...(/^#[0-9a-f]{6}$/i.test(o.col) && { col: o.col }),
-    ...(ef.length && { ef }), ...(o.uso === 'activo' && { uso: 'activo' }), ...(o.gasta && { gasta: true }), ...(o.esp != null && +o.esp !== 1 && { esp: num(o.esp, 0, 20, 1) }),
+    ...(ef.length && { ef }), ...(o.uso === 'activo' && { uso: 'activo' }), ...(o.gasta && { gasta: true }), ...(o.esp != null && +o.esp !== 1 && { esp: Math.round(Math.min(20, Math.max(0, +o.esp || 0)) * 10) / 10 }),
   };
 }
 function sanearObjeto(o) {

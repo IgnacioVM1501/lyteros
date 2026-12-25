@@ -10,7 +10,7 @@ const PASOS_GUIA = [
   { en: 'pj', pes: 'ficha', sel: '.arma-caja', haz: h => { h.A.atacar(); return 2300; }, t: 'Atacar', d: 'La app compara tu tirada con la dificultad. Si aciertas, te ofrece tirar el daño. A distancia, indica antes cuántas casillas hay.' },
   { en: 'pj', pes: 'ficha', sel: '.cuatro', t: 'Experiencia', d: 'Suma XP por combates, misiones e hitos. Cuando alcance, aparece el botón para subir de nivel y repartir puntos.' },
   { en: 'pj', pes: 'habilidades', sel: '.habf', t: 'Habilidades', d: 'Toca el nombre para tirar. La letra de la izquierda es la estadística que se suma; cámbiala si tu GM pide otra.' },
-  { en: 'pj', pes: 'mochila', sel: ['.dinero', '.carga'], t: 'Dinero y carga', d: 'Anota aquí tus monedas. Tu Fuerza define cuánto puedes cargar, y cada objeto ocupa espacio.' },
+  { en: 'pj', pes: 'mochila', sel: ['.dinero', '.carga'], t: 'Dinero y espacios', d: 'Anota aquí tus monedas. Tu Fuerza dice cuántos espacios tienes: cada tipo de objeto ocupa uno, aunque lleves varios.' },
   { en: 'pj', pes: 'mochila', sel: '#cont .objeto', t: 'Tus objetos', d: 'Toca uno para empuñarlo, ponértelo, usarlo o botarlo. El arma en uso se ve en la mano de tu personaje.' },
   { en: 'pj', pes: 'mochila', sel: '.pegado', t: 'Comprar y crear', d: 'En la tienda está el catálogo completo. Con Crear inventas objetos con sus propios efectos: quedan solo para ti y sirven para todos tus personajes.' },
   { en: 'pj', pes: 'poderes', sel: '#cont h2', t: 'Poderes', d: 'Las habilidades de tu clase. Si eres Hechicero o Alquímico, aquí también lanzas hechizos y ves tus pociones.' },
