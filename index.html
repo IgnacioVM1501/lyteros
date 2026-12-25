@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lyteros</title>
+<meta name="claude:search" content="Hojas de personaje para el juego de rol de mesa Lyteros, pensadas para el celular. Se crea un héroe paso a paso, se viste como personaje 2D animado frente a su ciudad y se juega con él: dados 3D, vida, combate, mochila, hechizos y experiencia. Similar a un gestor de fichas tipo D&D Beyond con editor de avatar.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4d1d33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Grenze+Gotisch:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"><p class="cargando">Abriendo Lyteros…</p></div>
+
+<div id="tirada" aria-hidden="true"><canvas id="lienzo"></canvas></div>
+<div id="resultado" role="status" aria-live="polite"></div>
+<dialog id="hoja" aria-labelledby="hoja-t"></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<script src="js/datos.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/escenas.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/reglas.js"></script>
+<script src="js/almacen.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

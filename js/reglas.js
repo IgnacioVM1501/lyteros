@@ -1,0 +1,116 @@
+// Cálculos de la ficha. Un personaje guarda decisiones; todo lo demás se deduce aquí.
+
+const bono = v => Math.floor((v - 10) / 2);
+const con = n => (n < 0 ? '−' + -n : '+' + n);
+const xpNivel = n => (n <= 5 ? 50 : n <= 10 ? 100 : 200);
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ceros = l => Object.fromEntries(l.map(k => [k, 0]));
+
+function personajeNuevo() {
+  return {
+    id: nuevoId(), act: Date.now(), nombre: '', raza: 'humano', mas: 'F', menos: 'S', nivel: 1, xp: 0,
+    pts: ceros(STATS.map(s => s[0])), cls: ceros(CLASES.map(c => c.id)), hab: ceros(HABILIDADES.map(h => h[0])), habStat: {},
+    trasfondo: null, pvBase: null, pvExtra: 0, dano: 0, dinero: null, moneda: 'BRX', items: [], arma: null, armadura: null,
+    alinea: ['Legal', 'Empático'], origen: 'Megapoli', historia: '', extras: '', tiradas: [], asp: { ...ASPECTO_BASE },
+  };
+}
+const razaDe = p => RAZAS.find(r => r.id === p.raza) || RAZAS[0];
+const trasDe = p => TRASFONDOS.find(t => t.id === p.trasfondo);
+
+function valor(p, s) {
+  const r = razaDe(p), mas = r.mas === '*' ? p.mas : r.mas, menos = r.menos === '*' ? p.menos : r.menos;
+  return 8 + p.pts[s] + (mas === s) - (menos === s) + CLASES.reduce((t, c) => t + (c.s === s ? p.cls[c.id] : 0), 0);
+}
+const mod = (p, s) => bono(valor(p, s));
+const habil = (p, h) => p.hab[h] + (trasDe(p)?.h === h ? 1 : 0);
+const statHab = (p, h) => p.habStat[h] || HABILIDADES.find(x => x[0] === h)[2];
+
+const total = o => Object.values(o).reduce((a, b) => a + b, 0);
+// puntos ganados menos gastados
+const libres = p => ({
+  pts: 32 + (p.nivel - 1) - total(p.pts),
+  cls: 3 + Math.floor(p.nivel / 5) - total(p.cls),
+  hab: 5 + Math.floor(p.nivel / 3) - total(p.hab),
+});
+const pvMax = p => Math.max(1, (p.pvBase ?? 10 + mod(p, 'R')) + (p.nivel - 1) + (p.pvExtra || 0));
+const pv = p => Math.max(0, pvMax(p) - p.dano);
+
+const item = (p, id) => p.items.find(i => i.id === id);
+const armaDe = p => item(p, p.arma), armaduraDe = p => item(p, p.armadura);
+const mitig = p => Math.max(0, mod(p, 'R') + (armaduraDe(p)?.mit || 0));
+
+const claseMayor = p => CLASES.filter(c => p.cls[c.id]).sort((a, b) => p.cls[b.id] - p.cls[a.id]);
+const maestria = p => CLASES.some(c => p.cls[c.id] >= 4);
+
+// "2d8" -> [2, 8]
+const partes = d => d.split('d').map(Number);
+// Nivel 4 de clase: d6 > d8 > d10 > d12 > d12 con ventaja
+function dadoArma(p, a) {
+  const [n, c] = partes(a.dado), sube = { 6: 8, 8: 10, 10: 12 };
+  if (n > 1 || !maestria(p)) return { n, c, v: 0 };
+  return c === 12 ? { n: 1, c: 12, v: 1 } : { n: 1, c: sube[c] || c, v: 0 };
+}
+const textoDado = d => (d.v ? `2d${d.c} con ventaja` : `${d.n}d${d.c}`);
+
+function cdMagia(p, nivelHechizo) {
+  const h = p.cls.hechicero;
+  if (h >= 6 && nivelHechizo === 6) return 18;
+  if ((h === 4 && nivelHechizo === 1) || (h >= 5 && nivelHechizo <= 2)) return 10;
+  return 15;
+}
+
+const d = c => 1 + Math.floor(Math.random() * c);
+// modo: 1 ventaja, -1 desventaja. Devuelve los dados para dibujar y el que cuenta.
+function tirarD20(modo) {
+  if (!modo) { const v = d(20); return { v, dados: [{ c: 20, v }] }; }
+  const a = d(20), b = d(20), v = modo > 0 ? Math.max(a, b) : Math.min(a, b);
+  return { v, dados: [{ c: 20, v: a, no: a !== v }, { c: 20, v: b, no: b !== v || a === b }] };
+}
+
+function agregarItem(p, base, cant = 1) {
+  const apilable = !['melee', 'rango', 'armadura'].includes(base.k), ya = apilable && p.items.find(i => i.n === base.n);
+  if (ya) { ya.cant += cant; return ya; }
+  const { p: precio, ...resto } = base, it = { id: nuevoId(), cant, k: 'util', ...resto, precio: precio || 0 };
+  p.items.push(it); return it;
+}
+
+// Da el equipo del trasfondo; si se cambia de trasfondo, retira el anterior.
+function darKit(p) {
+  const t = trasDe(p); p.items = p.items.filter(i => !i.kit);
+  if (!t) { p.arma = p.armadura = null; return; }
+  const tienda = n => TIENDA.find(x => x.n === n);
+  const a = agregarItem(p, { n: t.arma[0], k: t.arma[1], dado: '1d10', fig: t.arma[2], d: 'Arma de tu trasfondo.', kit: 1 });
+  const m = agregarItem(p, { n: t.arm[0], k: 'armadura', mit: t.arm[1], d: 'Protección de tu trasfondo.', kit: 1 });
+  p.arma = a.id; p.armadura = m.id;
+  t.obj.forEach(([n, c]) => { agregarItem(p, { ...tienda(n), kit: 1 }, c); });
+}
+
+function ejemplo() {
+  const p = personajeNuevo();
+  Object.assign(p, { nombre: 'Ónix Valcárcel', raza: 'zorro', nivel: 3, xp: 30, trasfondo: 'cazarrecompensas', origen: 'Devise', dinero: 27, moneda: 'TKN', dano: 4, alinea: ['Ilegal', 'Empático'],
+    pts: { F: 2, P: 9, R: 6, C: 4, I: 2, A: 7, S: 4 }, historia: 'Personaje de ejemplo. Puedes jugar con él, editarlo o borrarlo.' });
+  p.cls.soldado = 3; Object.assign(p.hab, { investigacion: 2, sigilo: 2, persuasion: 2 });
+  p.asp = { ...ASPECTO_BASE, raza: 'zorro', rasgo: 'marcado', pelaje: '#e07b32', pelo: 'melena', peloC: '#8d4f2a', ojos: 'almendra', ojosC: '#2f7d5b', boca: 'media', ropa: 'gabardina', ropaA: '#23625f', ropaB: '#7c2f33', cabeza: 'ala', cabezaC: '#7c2f33', pose: 'heroico', botas: '#33303f', pant: '#44406f', escena: 'devise' };
+  darKit(p); agregarItem(p, TIENDA.find(x => x.n === 'Cigarros'), 3); agregarItem(p, TIENDA.find(x => x.n === 'Poción de vida nv. 1'), 2);
+  p.pvBase = 10 + mod(p, 'R');
+  return p;
+}
+
+// Acepta fichas de versiones anteriores o códigos pegados: completa lo que falte y descarta lo raro.
+function sanear(o) {
+  if (!o || typeof o !== 'object' || !o.pts || !o.cls) return null;
+  const b = personajeNuevo(), num = (v, m, M, x = 0) => (Number.isFinite(+v) && v !== null ? Math.min(M, Math.max(m, Math.trunc(+v))) : x), txt = (v, n) => String(v ?? '').slice(0, n);
+  const mapa = (x, base, M) => Object.fromEntries(Object.keys(base).map(k => [k, num(x?.[k], 0, M)]));
+  const p = { ...b, id: /^[a-z0-9]{6,24}$/.test(o.id) ? o.id : b.id, act: num(o.act, 0, 9e15, Date.now()), nombre: txt(o.nombre, 60), raza: RAZAS.some(r => r.id === o.raza) ? o.raza : 'humano',
+    mas: NOMBRE_STAT[o.mas] ? o.mas : 'F', menos: NOMBRE_STAT[o.menos] ? o.menos : 'S', nivel: num(o.nivel, 1, 99, 1), xp: num(o.xp, 0, 99999), pts: mapa(o.pts, b.pts, 99), cls: mapa(o.cls, b.cls, 6), hab: mapa(o.hab, b.hab, 5),
+    trasfondo: TRASFONDOS.some(t => t.id === o.trasfondo) ? o.trasfondo : null, pvBase: o.pvBase == null ? null : num(o.pvBase, 1, 999, 10), pvExtra: num(o.pvExtra, -999, 999), dano: num(o.dano, 0, 9999), dinero: o.dinero == null ? null : num(o.dinero, 0, 9999999), moneda: o.moneda === 'TKN' ? 'TKN' : 'BRX',
+    alinea: ALINEA.map((l, i) => (l.includes(o.alinea?.[i]) ? o.alinea[i] : l[0])), origen: LUGARES.includes(o.origen) ? o.origen : 'Megapoli', historia: txt(o.historia, 20000), extras: txt(o.extras, 20000) };
+  for (const [h] of HABILIDADES) if (NOMBRE_STAT[o.habStat?.[h]]) p.habStat[h] = o.habStat[h];
+  p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), n: txt(i.n, 80), k: GRUPOS.some(g => g[0] === i.k) ? i.k : 'util', cant: num(i.cant, 0, 9999, 1), d: txt(i.d, 400), precio: num(i.precio, 0, 999999),
+    ...(/^[1-9]d(4|6|8|10|12|20)$/.test(i.dado) && { dado: i.dado }), ...(i.b && { b: num(i.b, 0, 20) }), ...(i.tac && { tac: 1 }), ...(i.mit && { mit: num(i.mit, 0, 20) }), ...(i.cura && { cura: num(i.cura, 0, 99) }), ...(i.vend && { vend: 1 }), ...(i.kit && { kit: 1 }), ...(ARMAS[i.fig] && { fig: i.fig }) }));
+  p.items.forEach(i => { if (['melee', 'rango'].includes(i.k) && !i.dado) i.dado = '1d10'; });
+  p.arma = p.items.some(i => i.id === o.arma) ? o.arma : null; p.armadura = p.items.some(i => i.id === o.armadura) ? o.armadura : null;
+  p.tiradas = (Array.isArray(o.tiradas) ? o.tiradas : []).slice(0, 20).map(t => ({ q: txt(t?.q, 60), t: num(t?.t, -999, 9999), x: txt(t?.x, 120), h: num(t?.h, 0, 9e15) }));
+  for (const [k, v] of Object.entries(ASPECTO_BASE)) { const n = o.asp?.[k]; p.asp[k] = OPC[k] ? (OPC[k].some(x => x[0] === n) ? n : v) : typeof v === 'boolean' ? n !== false : v[0] === '#' ? (/^#[0-9a-f]{6}$/i.test(n) ? n : v) : k === 'escena' ? (ESCENAS[n] ? n : v) : v; }
+  p.asp.raza = p.raza; return p;
+}

@@ -1,0 +1,149 @@
+// Todo lo que viene del manual de Lyteros: tablas, textos y precios.
+// Para cambiar una regla o un precio, este es el archivo.
+
+const STATS = [
+  ['F', 'Fuerza', 'Potencia física y daño cuerpo a cuerpo'],
+  ['P', 'Percepción', 'Agudeza visual y precisión en disparos'],
+  ['R', 'Resistencia', 'Aguante físico y mitigación de daño'],
+  ['C', 'Carisma', 'Influencia social y comercio'],
+  ['I', 'Inteligencia', 'Técnica, alquimia y magia'],
+  ['A', 'Agilidad', 'Reflejos y orden de turno'],
+  ['S', 'Suerte', 'Lo que no depende de ti'],
+];
+const NOMBRE_STAT = Object.fromEntries(STATS.map(s => [s[0], s[1]]));
+
+// mas / menos: '*' = lo elige el jugador (humano)
+const RAZAS = [
+  { id: 'humano', n: 'Humano', mas: '*', menos: '*', d: 'La raza principal del mundo. Elige dónde va su bono y su penalizador.' },
+  { id: 'sucubo', n: 'Súcubo', mas: 'R', menos: 'S', d: 'Descendiente de dragones: piel escamosa, cuernos y vidas de hasta 190 años.' },
+  { id: 'nosferatu', n: 'Nosferatu', mas: 'A', menos: 'R', d: 'Piel pálida y colmillos. Puede comer de todo, pero necesita sangre.' },
+  { id: 'cabra', n: 'Dawag cabra', mas: 'I', menos: 'P', d: 'Híbrido de cuernos curvos y mente rápida.' },
+  { id: 'capibara', n: 'Dawag capibara', mas: 'C', menos: 'R', d: 'Híbrido tranquilo. Le cae bien a todo el mundo.' },
+  { id: 'caballo', n: 'Dawag caballo', mas: 'F', menos: 'I', d: 'Híbrido de crin larga y mucha potencia.' },
+  { id: 'ciervo', n: 'Dawag ciervo', mas: 'I', menos: 'F', d: 'Híbrido de astas finas, más sabio que fuerte.' },
+  { id: 'gato', n: 'Dawag gato', mas: 'S', menos: 'F', d: 'Híbrido que siempre cae de pie.' },
+  { id: 'vaca', n: 'Dawag vaca', mas: 'R', menos: 'I', d: 'Híbrido macizo, difícil de mover.' },
+  { id: 'tejon', n: 'Dawag tejón', mas: 'F', menos: 'C', d: 'Híbrido rayado de pocas pulgas.' },
+  { id: 'topo', n: 'Dawag topo', mas: 'P', menos: 'A', d: 'Híbrido de nariz enorme: percibe lo que otros no.' },
+  { id: 'rata', n: 'Dawag rata', mas: 'A', menos: 'S', d: 'Híbrido escurridizo, hecho para los callejones.' },
+  { id: 'zorro', n: 'Dawag zorro', mas: 'C', menos: 'R', d: 'Híbrido encantador. Quizás demasiado.' },
+  { id: 'murcielago', n: 'Dawag murciélago', mas: 'P', menos: 'C', d: 'Híbrido de orejas inmensas y pocas palabras.' },
+  { id: 'polilla', n: 'Dawag polilla', mas: 'I', menos: 'F', d: 'Híbrido de antenas suaves, atraído por la luz.' },
+  { id: 'pixie', n: 'Pixie', mas: null, menos: null, d: 'El manual la nombra, pero aún no le da bonos.' },
+];
+
+const HABILIDADES = [
+  ['arcanos', 'Arcanos', 'I'], ['religion', 'Religión', 'I'], ['atletismo', 'Atletismo', 'F'],
+  ['sigilo', 'Sigilo', 'A'], ['engano', 'Engaño', 'C'], ['supervivencia', 'Supervivencia', 'P'],
+  ['intimidacion', 'Intimidación', 'C'], ['animales', 'Animales', 'C'], ['investigacion', 'Investigación', 'I'],
+  ['hackeo', 'Hackeo', 'I'], ['manos', 'Juego de manos', 'A'], ['interpretacion', 'Interpretación', 'C'],
+  ['persuasion', 'Persuasión', 'C'],
+];
+const NOMBRE_HAB = Object.fromEntries(HABILIDADES.map(h => [h[0], h[1]]));
+
+const CLASES = [
+  { id: 'soldado', n: 'Soldado', s: 'P', d: 'Especialista en precisión.',
+    h3: ['Ojo clínico', 'Ignora penalizadores por armadura y baja las tiradas difíciles (20) a 15. Solo disparos.'],
+    h6: ['Precisión quirúrgica', 'Con un 18-20 natural ignora por completo la armadura y la resistencia enemiga. Solo disparos.'] },
+  { id: 'berserker', n: 'Berserker', s: 'F', d: 'Potencia de daño físico.',
+    h3: ['Impacto violento', 'El dado de daño pasa a ser un d20 con ventaja durante el turno. Solo cuerpo a cuerpo.'],
+    h6: ['Arrollar', 'Si haces 10 o más de daño cuerpo a cuerpo, el próximo aliado tiene +2 al acierto contra ese enemigo.'] },
+  { id: 'mercenario', n: 'Mercenario', s: 'R', d: 'Tanque y protección.',
+    h3: ['Blindaje humano', 'Duplica tu bonificador de Resistencia ante un ataque específico.'],
+    h6: ['Ciclo de resiliencia', 'Cada vez que mitigas un ataque hasta 0, recuperas 2 PV.'] },
+  { id: 'hechicero', n: 'Hechicero', s: 'I', d: 'Magia y defensa mental.',
+    h3: ['Canalización inestable', 'Ataca con d20 y ventaja, pero arriesga daño por retroceso arcano (d10). Solo hechizos.'],
+    h6: ['Mente sobre cuerpo', 'Usa Inteligencia en vez de Resistencia para mitigar daño mágico.'] },
+  { id: 'alquimico', n: 'Alquímico', s: 'I', d: 'Soporte táctico con viales.',
+    h3: ['Estimulantes de combate', 'Da a un aliado +2 al acierto o al daño.'],
+    h6: ['Reacción química', 'Tus aliados tienen +2 al acierto contra cualquier enemigo ya herido en el combate.'] },
+  { id: 'comerciante', n: 'Comerciante', s: 'C', d: 'Recursos e iniciativa.',
+    h3: ['Negociación agresiva', 'Lanza un d20: con 19-20 natural, un enemigo al azar se vuelve aliado.'],
+    h6: ['Mercado negro', 'Tus suministros permiten repetir dados de precisión bajos (1-3).'] },
+];
+
+// kit: arma [nombre, tipo, figura], armadura [nombre, mitigación, ropa], objetos [[nombre, cantidad]]
+const TRASFONDOS = [
+  { id: 'barbaro', n: 'Bárbaro', h: 'atletismo', r: ['Supervivencia extrema', 'Identifica comida y agua segura en la naturaleza sin tirar dados.'], arma: ['Hacha de mano', 'melee', 'hacha'], arm: ['Pieles endurecidas', 1, 'pieles'], obj: [['Trampa de caza', 1]] },
+  { id: 'bardo', n: 'Bardo', h: 'interpretacion', r: ['Voz conocida', 'Consigue alojamiento y comida básica en posadas a cambio de una actuación.'], arma: ['Daga larga', 'melee', 'daga'], arm: ['Ropa reforzada', 1, 'camisa'], obj: [['Botella de licor', 1]] },
+  { id: 'clerigo', n: 'Clérigo', h: 'religion', r: ['Derecho de asilo', 'Recibe refugio y auxilios básicos en instituciones de su misma fe.'], arma: ['Maza de armas', 'melee', 'maza'], arm: ['Cota de malla ligera', 2, 'malla'], obj: [['Vendajes', 5]] },
+  { id: 'paladin', n: 'Paladín', h: 'intimidacion', r: ['Autoridad respetada', 'Los guardias lo tratan con respeto inicial; puede pedir paso en retenes.'], arma: ['Espada larga', 'melee', 'espada'], arm: ['Cota de malla', 2, 'coraza'], obj: [['Esposas de acero', 1]] },
+  { id: 'picaro', n: 'Pícaro', h: 'sigilo', r: ['Lenguaje de sombras', 'Reconoce marcas callejeras que indican mercados negros o refugios.'], arma: ['Daga oculta', 'melee', 'daga'], arm: ['Armadura de cuero flexible', 2, 'camisa'], obj: [['Kit de ganzúas', 1]] },
+  { id: 'mago', n: 'Mago', h: 'arcanos', r: ['Erudito', 'Lee dialectos antiguos o técnicos y reconoce la función de reliquias extrañas.'], arma: ['Bastón de combate', 'melee', 'baston'], arm: ['Túnica con placas', 1, 'tunica'], obj: [['Farol de aceite', 1]] },
+  { id: 'militar', n: 'Soldado', h: 'supervivencia', r: ['Rango militar', 'Identifica jerarquías enemigas y puntos débiles en fortificaciones.'], arma: ['Lanza de guerra', 'melee', 'lanza'], arm: ['Cuero reforzado', 2, 'uniforme'], obj: [['Piedra de afilar', 1]] },
+  { id: 'alquimista', n: 'Alquimista', h: 'investigacion', r: ['Herborista', 'Reconoce plantas y químicos a simple vista; puede crear kits de alquimia al acampar.'], arma: ['Ballesta ligera', 'rango', 'ballesta'], arm: ['Delantal de cuero tratado', 2, 'delantal'], obj: [['Kit de alquimia', 1]] },
+  { id: 'mercader', n: 'Mercader', h: 'persuasion', r: ['Ojo para el valor', 'Conoce el precio real de cualquier objeto y detecta estafas.'], arma: ['Revólver simple', 'rango', 'revolver'], arm: ['Ropa de seda gruesa', 1, 'vestido'], obj: [['Cigarros', 5]] },
+  { id: 'cazarrecompensas', n: 'Cazarrecompensas', h: 'investigacion', r: ['Rastreador de presas', 'Encuentra pistas físicas de un objetivo en entornos urbanos o industriales.'], arma: ['Ballesta pesada', 'rango', 'ballesta'], arm: ['Cuero tachonado', 2, 'gabardina'], obj: [['Esposas de acero', 1]] },
+  { id: 'nomada', n: 'Nómada', h: 'supervivencia', r: ['Sentido de orientación', 'Nunca se pierde en exteriores y siempre sabe dónde está el norte.'], arma: ['Arco corto', 'rango', 'arco'], arm: ['Capa de viaje reforzada', 1, 'poncho'], obj: [['Cuerda (15 m)', 1]] },
+  { id: 'detective', n: 'Detective', h: 'investigacion', r: ['Instinto de sabueso', 'Detecta contradicciones o detalles fuera de lugar.'], arma: ['Revólver', 'rango', 'revolver'], arm: ['Gabardina', 1, 'gabardina'], obj: [['Lupa de detective', 1]] },
+];
+
+// Tienda. k: melee | rango | armadura | alquimia | util
+const TIENDA = [
+  { n: 'Arma básica', k: 'melee', dado: '1d10', p: 0, fig: 'daga', d: 'Equipo estándar. Sin bonos.' },
+  { n: 'Arma avanzada', k: 'melee', dado: '1d10', b: 1, p: 15, fig: 'espada', d: 'Acero templado: +1 fijo al daño.' },
+  { n: 'Arma táctica', k: 'melee', dado: '1d10', tac: 1, p: 25, fig: 'maza', d: 'Repite el daño si sacas 1 o 2.' },
+  { n: 'Arma de guerra', k: 'melee', dado: '1d12', p: 45, fig: 'hacha', d: 'Pesada. Daño mayor sin necesitar nivel 4.' },
+  { n: 'Hoja de Stalamina', k: 'melee', dado: '2d8', p: 90, fig: 'stalamina', d: 'Legendaria. Daño muy estable.' },
+  { n: 'Arco o ballesta', k: 'rango', dado: '1d10', p: 10, fig: 'arco', d: 'Atacar seguro desde lejos.' },
+  { n: 'Rango avanzado', k: 'rango', dado: '1d10', b: 1, p: 30, fig: 'ballesta', d: '+1 fijo al daño, a distancia.' },
+  { n: 'Rango táctico', k: 'rango', dado: '1d10', tac: 1, p: 40, fig: 'revolver', d: 'Arma equilibrada: su ventaja depende de las reglas de la mesa.' },
+  { n: 'Rango de guerra', k: 'rango', dado: '1d12', p: 65, fig: 'rifle', d: 'Gran calibre.' },
+  { n: 'La escopeta', k: 'rango', dado: '2d8', p: 120, fig: 'escopeta', d: 'Devastadora, ruidosa y única.' },
+  { n: 'Ropas o pieles', k: 'armadura', mit: 1, p: 10, d: 'Protección mínima.' },
+  { n: 'Cota de malla', k: 'armadura', mit: 2, p: 35, d: 'Protección media.' },
+  { n: 'Armadura de placas', k: 'armadura', mit: 3, p: 100, d: 'Protección pesada, de élite.' },
+  { n: 'Armadura dragónica', k: 'armadura', mit: 4, p: 600, d: 'Legendaria. Casi indestructible.' },
+  { n: 'Kit de alquimia', k: 'alquimia', p: 2, d: 'Materiales para fabricar 1 poción. Requiere mesa.' },
+  { n: 'Mesa de alquimia', k: 'alquimia', p: 70, d: 'Laboratorio necesario para fabricar pociones.' },
+  ...[[1, 3], [2, 6], [3, 12], [4, 20], [5, 32], [6, 45]].map(([l, p]) => ({ n: 'Poción de vida nv. ' + l, k: 'alquimia', cura: l * 2, p, d: `Cura ${l * 2} PV.` })),
+  { n: 'Vendajes', k: 'util', p: 1, vend: 1, d: 'Cura 1d4 + Supervivencia fuera de combate.' },
+  { n: 'Cigarros', k: 'util', p: 3, d: 'Fumar tras un evento da +10% de XP. Máximo uno por evento.' },
+  { n: 'Cuerda (15 m)', k: 'util', p: 2, d: 'Para escalar, atar o asegurar carga.' },
+  { n: 'Yesca eterna', k: 'util', p: 5, d: 'Enciende fuego en 1 turno bajo lluvia o viento.' },
+  { n: 'Botella de licor', k: 'util', p: 5, d: 'Desinfectante, soborno o combustible.' },
+  { n: 'Piedra de afilar', k: 'util', p: 5, d: 'En un descanso: +1 de daño al primer ataque del siguiente combate.' },
+  { n: 'Disfraz básico', k: 'util', p: 5, d: 'Ropa común, sin bonos.' },
+  { n: 'Farol de aceite', k: 'util', p: 8, d: 'Ilumina 10 m. Sirve de molotov improvisado.' },
+  { n: 'Kit de ganzúas', k: 'util', p: 12, d: 'Abre cerraduras. Se rompe si fallas por 5 o más.' },
+  { n: 'Lupa de detective', k: 'util', p: 15, d: 'Ventaja en Investigación visual.' },
+  { n: 'Esposas de acero', k: 'util', p: 20, d: 'Inmoviliza. Requiere Fuerza 18 para romperlas.' },
+  { n: 'Instrumento fino', k: 'util', p: 20, d: '+2 a Carisma o actuación en posadas.' },
+  { n: 'Disfraz bueno', k: 'util', p: 25, d: '+2 a Interpretación. Pasa inspecciones rápidas.' },
+  { n: 'Trampa de caza', k: 'util', p: 25, d: '1d6 de daño e inmoviliza (Fuerza 12 para soltarse).' },
+  { n: 'Caballo', k: 'util', p: 30, d: 'Duplica la velocidad de viaje y carga equipo.' },
+  { n: 'Catalejo', k: 'util', p: 50, d: 'Ver a 1 km. +2 a Percepción en espacios abiertos.' },
+  { n: 'Disfraz perfecto', k: 'util', p: 100, d: 'Identidad falsa completa: desventaja para descubrirte.' },
+  { n: 'Armazón maestro', k: 'util', p: 150, d: 'Chasis para fusionar dos mejoras con un Maestro Armero.' },
+];
+const GRUPOS = [['melee', 'Cuerpo a cuerpo'], ['rango', 'A distancia'], ['armadura', 'Armaduras'], ['alquimia', 'Alquimia'], ['util', 'Utilidad']];
+
+// [nombre, dados de daño o null, texto]
+const HECHIZOS = {
+  1: [['Dardo de plasma', '1d6', 'Proyectil rápido de energía.'], ['Chispa estática', '1d4', 'Leve parálisis: -1 Agilidad por 1 turno.'], ['Brisa cortante', '1d6', 'Ráfaga de aire afilado. Empuja 1 metro.']],
+  2: [['Látigo elemental', '1d8', 'Arma de plasma con más alcance que el cuerpo a cuerpo.'], ['Muro menor', null, 'Barrera de tierra o hielo con 10 PV para cubrirse.'], ['Onda de choque', '1d6', 'Radio de 3 metros alrededor de ti.']],
+  3: [['Esfera ígnea', '1d12', 'Bola de fuego básica.'], ['Atadura terrestre', null, 'Inmoviliza hasta superar una tirada de Fuerza.'], ['Niebla densa', null, 'Todos en el área atacan a distancia con desventaja.']],
+  4: [['Lanza concentrada', '2d10', 'Daño masivo a un objetivo.'], ['Tormenta eléctrica', '3d8', 'Tres rayos de 1d8 que caen donde elijas.'], ['Cúpula de estasis', null, 'Un aliado no puede moverse, pero es invulnerable 1 turno.']],
+  5: [['Fisura volcánica', '4d6', 'A todos los que estén en la línea.'], ['Inversión gravitatoria', null, 'Lanza enemigos al aire: daño de caída y los derriba.'], ['Armadura de plasma', null, '-4 de mitigación para ti y daña a quien te golpee cuerpo a cuerpo.']],
+  6: [['Infierno', '6d6', 'Tormenta de fuego en un área enorme.'], ['Cero absoluto', '4d8', 'Los enemigos pierden su próximo turno.'], ['Singularidad', '5d10', 'Atrae a todos al centro y los aplasta.']],
+};
+const OSCUROS = {
+  1: [['Drenar sangre menor', '1d6', 'Te curas la mitad del daño.'], ['Susurro de terror', null, 'Desventaja en el próximo ataque del objetivo.'], ['Toque de necrosis', '1d4', 'La herida no se puede curar durante ese combate.']],
+  2: [['Mal de ojo', null, '-2 a la mitigación del enemigo por 2 turnos.'], ['Aguja vudú', '1d8', 'Ignora armadura y mitigación física.'], ['Cegar', null, 'Falla ataques a más de 2 metros.']],
+  3: [['Levantar cadáver', '1d6', 'Un cuerpo con 5 PV ataca en tu turno.'], ['Enjambre de moscas', '1d6', 'Daño por turno; impide concentrarse.'], ['Hervir la sangre', '2d6', 'Solo criaturas vivas.']],
+  4: [['Posesión menor', null, 'Obligas a un enemigo a atacar a un aliado suyo.'], ['Explosión de cadáver', '3d6', 'A todos en el radio.'], ['Maldición del eco', null, 'El objetivo sufre el mismo daño que tú por 2 turnos.']],
+  5: [['Robar alma', '4d8', 'Si mata, ganas poder temporal.'], ['Marioneta de carne', null, 'Controlas a un enemigo de mente débil todo el combate.'], ['Banquete oscuro', '3d6', 'Te curas la mitad de todo el daño hecho.']],
+  6: [['Avatar de la muerte', null, 'Inmune a daño físico 2 turnos; matas a quien tenga menos de 20 PV.'], ['Resurrección impía', null, 'Revive a un aliado; pierde 1 punto permanente de estadística.'], ['Palabra de poder: morir', null, 'Muerte instantánea si el objetivo tiene 20 PV o menos.']],
+};
+
+const LUGARES = ['Megapoli', 'Luthum', 'Capstalia', 'Kastedely', 'Viflos', 'Brilam', 'Gehema', 'Ferbass', 'Stellium', 'Ubszor', 'Dawar', 'Debhor', 'Devise', 'Insule', 'Polux', 'Shvine', 'Siklain', 'Vogen', 'Krieger', 'Phada Norte', 'Phada Sur', 'Phada Este', 'Phada Oeste'];
+const ALINEA = [['Legal', 'Ilegal', 'Caótico'], ['Empático', 'Egoísta', 'Malo']]; // tal como en la hoja v3.4
+
+// Reglas donde el manual y el system prompt no coinciden: cada mesa elige.
+const REGLAS = [
+  { id: 'inic', n: 'Iniciativa', op: [['tirada', '1d20 + Agilidad'], ['fija', 'Agilidad fija']] },
+  { id: 'dano', n: 'Daño', op: [['suma', 'El bono se suma'], ['minimo', 'El bono es el mínimo']] },
+  { id: 'magia', n: 'Dificultad de la magia', op: [['tabla', 'Según nivel'], ['gm', 'La decide el GM']] },
+  { id: 'tactica', n: 'Arma táctica a distancia', op: [['dif', '-2 a la dificultad'], ['repite', 'Repite 1 y 2']] },
+];
+const REGLAS_BASE = { inic: 'tirada', dano: 'suma', magia: 'tabla', tactica: 'dif' };
