@@ -216,7 +216,10 @@ h2 + .objeto, p + .objeto { border-top: 0; }
 .objeto .glifo .ic { width: 28px; height: 28px; }
 .sello { background: var(--acento); color: var(--noche); font-weight: 800; border-radius: 9px; padding: 3px 9px; font-size: 14px; flex: none; }
 .precio { font-weight: 800; font-size: 19px; flex: none; }
-.pegado { position: sticky; bottom: 82px; margin-top: 18px; z-index: 3; box-shadow: 0 8px 18px rgb(20 6 20 / .35); }
+.mini-obj { width: 44px; height: 44px; flex: none; overflow: visible; }
+.tocado { color: var(--acento); }
+.pegado { position: sticky; bottom: 82px; margin-top: 18px; z-index: 3; }
+.pegado .bt { min-height: 52px; box-shadow: 0 8px 18px rgb(20 6 20 / .35); }
 
 .poder { border-top: 1px solid var(--linea); padding: 13px 0; }
 .poder:first-of-type { border-top: 0; }
@@ -308,6 +311,29 @@ dialog[open] { animation: sube-hoja .38s var(--sale); }
 .cuenta { text-align: center; margin: 14px 0; font-size: 18px; min-height: 26px; }
 .apila { display: grid; gap: 10px; margin-top: 14px; }
 .codigo { width: 100%; min-height: 110px; border: 2px solid var(--linea); border-radius: 13px; background: color-mix(in srgb, var(--panel), #000 22%); padding: 12px; font-size: 16px; word-break: break-all; }
+
+/* ---------- taller de objetos ---------- */
+.muestra-obj { display: grid; place-items: center; margin: 2px auto 14px; width: 128px; height: 128px; border-radius: 40px; background: var(--alto); }
+.muestra-obj .mini-obj { width: 88px; height: 88px; }
+.muestra-obj .mini-arma { width: 96px; height: 104px; }
+.muestra-obj .glifo { width: auto; color: var(--acento); }
+.muestra-obj .glifo .ic { width: 62px; height: 62px; }
+.viva svg { animation: flota 3s ease-in-out infinite; }
+@keyframes flota { 50% { transform: translateY(-6px) rotate(3deg); } }
+.texto-libre { white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 8px; }
+.efs { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.efs li { background: var(--alto); border-radius: 11px; padding: 6px 12px; font-weight: 700; }
+.tira-dib { display: flex; gap: 8px; overflow-x: auto; margin-inline: -18px; padding: 2px 18px 6px; scrollbar-width: none; }
+.tira-dib::-webkit-scrollbar { display: none; }
+.tira-dib .cara { flex: 0 0 68px; height: 68px; padding: 0; justify-content: center; }
+.efecto { background: var(--alto); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+.efecto .fila + .fila { margin-top: 10px; }
+.efecto .fila + p { margin-top: 9px; }
+.efecto select { flex: 1; width: 100%; min-height: 46px; border: 0; border-radius: 13px; background: var(--panel); padding: 8px 12px; font-weight: 700; }
+.efecto .campo { margin: 0; }
+.efecto .paso { background: var(--panel); }
+.numero { display: flex; align-items: center; gap: 4px; flex: none; }
+.numero b { min-width: 46px; text-align: center; font-size: 22px; font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
 
 /* ---------- tirada ---------- */
 #tirada { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .3s; background: linear-gradient(rgb(24 8 26 / .72) 55%, transparent); }

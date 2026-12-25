@@ -21,7 +21,8 @@ function valor(p, s) {
   const r = razaDe(p), mas = r.mas === '*' ? p.mas : r.mas, menos = r.menos === '*' ? p.menos : r.menos;
   return 8 + p.pts[s] + (mas === s) - (menos === s) + CLASES.reduce((t, c) => t + (c.s === s ? p.cls[c.id] : 0), 0);
 }
-const mod = (p, s) => bono(valor(p, s));
+const modBase = (p, s) => bono(valor(p, s));
+const mod = (p, s) => modBase(p, s) + suma(p, 'stat', s); // con lo que aportan los objetos
 const habil = (p, h) => p.hab[h] + (trasDe(p)?.h === h ? 1 : 0);
 const statHab = (p, h) => p.habStat[h] || HABILIDADES.find(x => x[0] === h)[2];
 
@@ -32,12 +33,13 @@ const libres = p => ({
   cls: 3 + Math.floor(p.nivel / 5) - total(p.cls),
   hab: 5 + Math.floor(p.nivel / 3) - total(p.hab),
 });
-const pvMax = p => Math.max(1, (p.pvBase ?? 10 + mod(p, 'R')) + (p.nivel - 1) + (p.pvExtra || 0));
+const pvMax = p => Math.max(1, (p.pvBase ?? 10 + modBase(p, 'R')) + (p.nivel - 1) + (p.pvExtra || 0) + suma(p, 'pv'));
 const pv = p => Math.max(0, pvMax(p) - p.dano);
 
 const item = (p, id) => p.items.find(i => i.id === id);
 const armaDe = p => item(p, p.arma), armaduraDe = p => item(p, p.armadura);
-const mitig = p => Math.max(0, mod(p, 'R') + (armaduraDe(p)?.mit || 0));
+const mitig = p => Math.max(0, mod(p, 'R') + (armaduraDe(p)?.mit || 0) + suma(p, 'mit'));
+const movimiento = p => Math.max(0, mod(p, 'A') + suma(p, 'mov'));
 
 const claseMayor = p => CLASES.filter(c => p.cls[c.id]).sort((a, b) => p.cls[b.id] - p.cls[a.id]);
 const maestria = p => CLASES.some(c => p.cls[c.id] >= 4);
@@ -68,7 +70,7 @@ function tirarD20(modo) {
 }
 
 function agregarItem(p, base, cant = 1) {
-  const apilable = !['melee', 'rango', 'armadura'].includes(base.k), ya = apilable && p.items.find(i => i.n === base.n);
+  const apilable = !EQUIPABLE.includes(base.k), ya = apilable && p.items.find(i => i.n === base.n && i.mio === base.mio);
   if (ya) { ya.cant += cant; return ya; }
   const { p: precio, ...resto } = base, it = { id: nuevoId(), cant, k: 'util', ...resto, precio: precio || 0 };
   p.items.push(it); return it;
@@ -92,7 +94,7 @@ function ejemplo() {
   p.cls.soldado = 3; Object.assign(p.hab, { investigacion: 2, sigilo: 2, persuasion: 2 });
   p.asp = { ...ASPECTO_BASE, raza: 'zorro', rasgo: 'marcado', pelaje: '#e07b32', pelo: 'melena', peloC: '#8d4f2a', ojos: 'almendra', ojosC: '#2f7d5b', boca: 'media', ropa: 'gabardina', ropaA: '#23625f', ropaB: '#7c2f33', cabeza: 'ala', cabezaC: '#7c2f33', pose: 'heroico', botas: '#33303f', pant: '#44406f', escena: 'devise' };
   darKit(p); agregarItem(p, TIENDA.find(x => x.n === 'Cigarros'), 3); agregarItem(p, TIENDA.find(x => x.n === 'Poción de vida nv. 1'), 2);
-  p.pvBase = 10 + mod(p, 'R');
+  p.pvBase = 10 + modBase(p, 'R');
   return p;
 }
 
@@ -106,8 +108,8 @@ function sanear(o) {
     trasfondo: TRASFONDOS.some(t => t.id === o.trasfondo) ? o.trasfondo : null, pvBase: o.pvBase == null ? null : num(o.pvBase, 1, 999, 10), pvExtra: num(o.pvExtra, -999, 999), dano: num(o.dano, 0, 9999), dinero: o.dinero == null ? null : num(o.dinero, 0, 9999999), moneda: o.moneda === 'TKN' ? 'TKN' : 'BRX',
     alinea: ALINEA.map((l, i) => (l.includes(o.alinea?.[i]) ? o.alinea[i] : l[0])), origen: LUGARES.includes(o.origen) ? o.origen : 'Megapoli', historia: txt(o.historia, 20000), extras: txt(o.extras, 20000) };
   for (const [h] of HABILIDADES) if (NOMBRE_STAT[o.habStat?.[h]]) p.habStat[h] = o.habStat[h];
-  p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), n: txt(i.n, 80), k: GRUPOS.some(g => g[0] === i.k) ? i.k : 'util', cant: num(i.cant, 0, 9999, 1), d: txt(i.d, 400), precio: num(i.precio, 0, 999999),
-    ...(/^[1-9]d(4|6|8|10|12|20)$/.test(i.dado) && { dado: i.dado }), ...(i.b && { b: num(i.b, 0, 20) }), ...(i.tac && { tac: 1 }), ...(i.mit && { mit: num(i.mit, 0, 20) }), ...(i.cura && { cura: num(i.cura, 0, 99) }), ...(i.vend && { vend: 1 }), ...(i.kit && { kit: 1 }), ...(ARMAS[i.fig] && { fig: i.fig }) }));
+  p.items = (Array.isArray(o.items) ? o.items : []).slice(0, 300).filter(i => i && i.n).map(i => ({ id: /^[a-z0-9]{6,24}$/.test(i.id) ? i.id : nuevoId(), cant: num(i.cant, 0, 9999, 1), precio: num(i.precio, 0, 999999), ...limpiarObjeto(i),
+    ...(i.kit && { kit: 1 }), ...(i.on && { on: true }), ...(/^[a-z0-9]{6,24}$/.test(i.mio) && { mio: i.mio }) }));
   p.items.forEach(i => { if (['melee', 'rango'].includes(i.k) && !i.dado) i.dado = '1d10'; });
   p.arma = p.items.some(i => i.id === o.arma) ? o.arma : null; p.armadura = p.items.some(i => i.id === o.armadura) ? o.armadura : null;
   p.tiradas = (Array.isArray(o.tiradas) ? o.tiradas : []).slice(0, 20).map(t => ({ q: txt(t?.q, 60), t: num(t?.t, -999, 9999), x: txt(t?.x, 120), h: num(t?.h, 0, 9e15) }));

@@ -1,6 +1,6 @@
 // Deja la app disponible sin conexión: primero la red, y si no hay, lo guardado. Sube el número al publicar cambios.
-const CACHE = 'lyteros-1';
-const ARCHIVOS = ['index.html', 'css/app.css', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png', ...['datos', 'avatar', 'escenas', 'dados', 'reglas', 'almacen', 'app'].map(f => `js/${f}.js`)];
+const CACHE = 'lyteros-2';
+const ARCHIVOS = ['index.html', 'css/app.css', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png', ...['datos', 'avatar', 'escenas', 'dados', 'reglas', 'objetos', 'almacen', 'app'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('lyteros-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -5,7 +5,7 @@
   const DB = Almacen.datos;
 
   const TRAZOS = {
-    volver: 'M15 5l-7 7 7 7', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
+    volver: 'M15 5l-7 7 7 7', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
     pincel: 'M4 20c4 1 6-1 6-4a3 3 0 0 0-5-1c-1 1 0 3-1 5zM9 13L19 3l3 3-10 10', ficha: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', hab: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.300l6.100-.7z',
     bolsa: 'M6 9h12l2 12H4zM8.500 9V7a3.500 3.500 0 0 1 7 0v2', poder: 'M13 2L5 14h6l-1 8 9-13h-6z', libro: 'M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v14c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v14',
     dado: 'M12 2l9 5.500v9L12 22l-9-5.500v-9zM12 7l5 8H7zM12 2v5M21 7.500L17 15M3 7.500L7 15', reglas: 'M12 4v16M5 20h14M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', pegar: 'M12 4v11M7 11l5 5 5-5M4 20h16', compartir: 'M12 16V4M7 8l5-5 5 5M4 14v6h16v-6', basura: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
@@ -20,7 +20,7 @@
   const figura = p => armaDe(p)?.fig;
   const vibra = ms => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
-  let vista = {}, pestana = 'ficha', modo = 0, dist = 1, impacto = false, evento = null, tienda = 'melee', borrador = null, pasoN = 0, cat = 'cuerpo', pila = [], girando = 0;
+  let vista = {}, pestana = 'ficha', modo = 0, dist = 1, impacto = false, evento = null, tienda = 'melee', taller = null, borrador = null, pasoN = 0, cat = 'cuerpo', pila = [], girando = 0;
   const P0 = () => vista.p;
   const guardar = () => { if (vista.tipo === 'pj') Almacen.guardar(vista.p); };
 
@@ -71,13 +71,14 @@
     if (modo) { modo = 0; document.querySelectorAll('[data-a=modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === '0')); }
     return { t, v: r.v };
   }
-  function tirarDano(titulo, n, c, { v = 0, b = 0, tac = 0, stat }) {
+  const objs = (p, t, k) => { const n = suma(p, t, k); return n ? [['de objetos', n]] : []; };
+  function tirarDano(titulo, n, c, { v = 0, b = 0, tac = 0, extra = 0, stat }) {
     const p = P0(), m = mod(p, stat); let dados = [], det = '';
     if (v) { const x = d(c), y = d(c); dados = [{ c, v: x, no: x < y }, { c, v: y, no: y <= x }]; }
     else dados = Array.from({ length: n }, () => { let x = d(c); if (tac && x <= 2) { const y = d(c); det = ` (repitió un ${x})`; x = y; } return { c, v: x }; });
     const s = dados.filter(q => !q.no).reduce((a, q) => a + q.v, 0), min = DB.reglas.dano === 'minimo';
-    const t = Math.max(0, (min ? Math.max(s, m) : s + m) + b);
-    lanzar({ titulo, dados, total: t, detalle: `${s}${det}${min ? `, mínimo ${Math.max(0, m)} por ${NOMBRE_STAT[stat]}` : ` ${m < 0 ? '−' : '+'} ${Math.abs(m)} ${NOMBRE_STAT[stat]}`}${b ? ` + ${b} del arma` : ''}` });
+    const t = Math.max(0, (min ? Math.max(s, m) : s + m) + b + extra);
+    lanzar({ titulo, dados, total: t, detalle: `${s}${det}${min ? `, mínimo ${Math.max(0, m)} por ${NOMBRE_STAT[stat]}` : ` ${m < 0 ? '−' : '+'} ${Math.abs(m)} ${NOMBRE_STAT[stat]}`}${b ? ` ${b < 0 ? '−' : '+'} ${Math.abs(b)} del arma` : ''}${extra ? ` ${extra < 0 ? '−' : '+'} ${Math.abs(extra)} de objetos` : ''}` });
   }
   const cdArma = a => (a.k === 'melee' ? 10 : Math.max(0, 10 + dist - (a.tac && DB.reglas.tactica === 'dif' ? 2 : 0)));
   const puños = { n: 'Sin arma', k: 'melee', dado: '1d4', d: '' };
@@ -119,6 +120,10 @@
     v.setAttribute('aria-label', `Vida: ${pv(p)} de ${pvMax(p)}. Recibir daño o curar`); v.classList.toggle('cero', !pv(p)); $('.vivo').classList.toggle('ko', !pv(p));
   }
 
+  // objetos que están haciendo efecto ahora mismo
+  const marcha = p => { const l = p.items.filter(i => funciona(p, i) && (pasivos(i).length || i.on)); return l.length ? `<h2>Efectos en marcha</h2>${l.map(i => `<button class="objeto" data-a="item" data-v="${i.id}">${dib(i)}<div><h3>${esc(i.n)}</h3><p>${pasivos(i).length ? pasivos(i).map(textoEfecto).join(', ') : esc(i.d || 'Efecto especial')}</p></div>${i.on ? '<span class="sello">Activo</span>' : ''}</button>`).join('')}` : ''; };
+  const GLIFO = { armadura: 'escudo', alquimia: 'frasco', util: 'caja' };
+  const dib = i => (i.fig ? dibujoArma(i.fig) : i.dib ? dibujoObjeto(i) : `<span class="glifo">${ic(GLIFO[i.k] || 'caja')}</span>`);
   const T = {
     ficha(p) {
       const L = libres(p), a = armaDe(p) || puños, dd = dadoArma(p, a), st = a.k === 'melee' ? 'F' : 'P', ar = armaduraDe(p), falta = xpNivel(p.nivel), listo = p.xp >= falta;
@@ -127,15 +132,16 @@
       return `${modoSeg()}
         ${listo ? `<div class="puntos"><span>Tienes ${p.xp} XP. Alcanza para el nivel ${p.nivel + 1}.</span><button class="bt" data-a="subir">Subir a nivel ${p.nivel + 1}</button></div>` : ''}
         ${avisos.length ? `<div class="puntos"><span>Puntos por repartir: ${avisos.join('; ')}.</span><span class="fila envuelve">${L.hab > 0 ? '<button class="bt" data-a="pestana" data-v="habilidades">Ir a habilidades</button>' : ''}${L.cls > 0 ? '<button class="bt" data-a="pestana" data-v="poderes">Ir a clases</button>' : ''}${L.pts > 0 ? `<button class="bt" data-a="gastar">${vista.gasta ? 'Volver a tirar dados' : 'Repartir ahora'}</button>` : ''}</span></div>` : ''}
-        <div class="meds">${STATS.map(([s, n]) => `<button class="med ${vista.gasta && L.pts > 0 ? 'puede' : ''}" data-a="stat" data-v="${s}" aria-label="${vista.gasta && L.pts > 0 ? 'Subir' : 'Tirar'} ${n}, valor ${valor(p, s)}, bono ${con(mod(p, s))}" title="${n}"><b>${s}</b><span>${con(mod(p, s))}</span><small>${valor(p, s)}</small></button>`).join('')}</div>
+        <div class="meds">${STATS.map(([s, n]) => `<button class="med ${vista.gasta && L.pts > 0 ? 'puede' : ''}" data-a="stat" data-v="${s}" aria-label="${vista.gasta && L.pts > 0 ? 'Subir' : 'Tirar'} ${n}, valor ${valor(p, s)}, bono ${con(mod(p, s))}" title="${n}"><b>${s}</b><span class="${suma(p, 'stat', s) ? 'tocado' : ''}">${con(mod(p, s))}</span><small>${valor(p, s)}</small></button>`).join('')}</div>
         <h2>Combate</h2>
         <div class="arma-caja"><div class="fila">${a.fig ? dibujoArma(a.fig) : ''}<div style="flex:1"><h3>${esc(a.n)}</h3><p class="suave">${impacto && bz ? 'Impacto violento: d20 con ventaja' : textoDado(dd)}${a.b ? ' + ' + a.b : ''}, ${NOMBRE_STAT[st]} ${con(mod(p, st))}</p></div></div>
           ${a.k === 'rango' ? `<div class="fila"><div style="flex:1"><h3>A ${dist} casilla${dist === 1 ? '' : 's'}</h3><p class="suave">Dificultad ${cdArma(a)}</p></div><button class="paso" data-a="dist" data-v="-1" data-rep aria-label="Más cerca">${ic('menos')}</button><button class="paso" data-a="dist" data-v="1" data-rep aria-label="Más lejos">${ic('mas')}</button></div>` : ''}
           ${bz ? `<button class="interruptor" role="switch" aria-checked="${impacto}" data-a="impacto">Impacto violento<i></i></button>` : ''}
           <div class="fila"><button class="bt fuerte" data-a="atacar">Atacar</button><button class="bt linea" data-a="danoArma">Tirar daño</button></div></div>
-        <div class="tira"><div><h3>Iniciativa</h3><p>${DB.reglas.inic === 'fija' ? 'Fija: tu valor de Agilidad' : `1d20 ${con(mod(p, 'A'))} Agilidad`}</p></div>${DB.reglas.inic === 'fija' ? `<span class="precio">${valor(p, 'A')}</span>` : '<button class="bt" data-a="inic">Tirar</button>'}</div>
-        <div class="tira"><div><h3>Mitigación ${mitig(p)}</h3><p>Resistencia ${con(mod(p, 'R'))}${ar ? `, ${esc(ar.n)} +${ar.mit}` : ', sin armadura'}</p></div><button class="bt" data-a="dano">Recibir daño</button></div>
-        <div class="tira"><div><h3>Movimiento ${Math.max(0, mod(p, 'A'))}</h3><p>Casillas por turno, según Agilidad</p></div></div>
+        <div class="tira"><div><h3>Iniciativa</h3><p>${DB.reglas.inic === 'fija' ? 'Fija: tu valor de Agilidad' : `1d20 ${con(mod(p, 'A'))} Agilidad${suma(p, 'inic') ? `, ${con(suma(p, 'inic'))} de objetos` : ''}`}</p></div>${DB.reglas.inic === 'fija' ? `<span class="precio">${valor(p, 'A') + suma(p, 'inic')}</span>` : '<button class="bt" data-a="inic">Tirar</button>'}</div>
+        <div class="tira"><div><h3>Mitigación ${mitig(p)}</h3><p>Resistencia ${con(mod(p, 'R'))}${ar ? `, ${esc(ar.n)} +${ar.mit || 0}` : ', sin armadura'}${suma(p, 'mit') ? `, objetos ${con(suma(p, 'mit'))}` : ''}</p></div><button class="bt" data-a="dano">Recibir daño</button></div>
+        <div class="tira"><div><h3>Movimiento ${movimiento(p)}</h3><p>Casillas por turno, según Agilidad${suma(p, 'mov') ? ` y objetos (${con(suma(p, 'mov'))})` : ''}</p></div></div>
+        ${marcha(p)}
         <h2>Experiencia</h2><p>${p.xp} de ${falta} XP para el nivel ${p.nivel + 1}</p><div class="xp" style="--v:${Math.min(100, p.xp / falta * 100)}%"><i></i></div>
         <div class="cuatro">${[['combate', 'Combate', 20], ['mision', 'Misión', 50], ['hito', 'Hito', 50], ['critico', 'Crítico', 20]].map(([k, n, x]) => `<button class="bt" data-a="xp" data-v="${k}">${n} +${x}</button>`).join('')}</div>
         ${evento && cig ? `<button class="bt linea ancho" style="margin-top:8px" data-a="fumar">Fumar un cigarro: +${evento === 'combate' ? 2 : 5} XP (quedan ${cig.cant})</button>` : ''}`;
@@ -143,15 +149,14 @@
     habilidades(p) {
       const L = libres(p).hab;
       return `${modoSeg()}${L > 0 ? `<div class="puntos">Tienes ${L} punto${L > 1 ? 's' : ''} de habilidad. Súmalos con el botón +.</div>` : ''}
-        <div class="habs">${HABILIDADES.map(([h, n]) => { const s = statHab(p, h), v = habil(p, h); return `<div class="habf"><select data-c="habStat" data-v="${h}" aria-label="Estadística para ${n}">${STATS.map(([k, nn]) => `<option value="${k}" ${k === s ? 'selected' : ''} label="${k}">${nn}</option>`).join('')}</select><button class="hab" data-a="hab" data-v="${h}" aria-label="Tirar ${n}, ${con(mod(p, s) + v)}">${n}${v ? pips(v, Math.max(5, v)) : ''}<b>${con(mod(p, s) + v)}</b></button>${L > 0 && p.hab[h] < 5 ? `<button class="paso" data-a="habMas" data-v="${h}" aria-label="Subir ${n}">${ic('mas')}</button>` : ''}</div>`; }).join('')}</div>
+        <div class="habs">${HABILIDADES.map(([h, n]) => { const s = statHab(p, h), v = habil(p, h); return `<div class="habf"><select data-c="habStat" data-v="${h}" aria-label="Estadística para ${n}">${STATS.map(([k, nn]) => `<option value="${k}" ${k === s ? 'selected' : ''} label="${k}">${nn}</option>`).join('')}</select><button class="hab" data-a="hab" data-v="${h}" aria-label="Tirar ${n}, ${con(mod(p, s) + v + suma(p, 'hab', h))}">${n}${v ? pips(v, Math.max(5, v)) : ''}<b class="${suma(p, 'hab', h) || suma(p, 'stat', s) ? 'tocado' : ''}">${con(mod(p, s) + v + suma(p, 'hab', h))}</b></button>${L > 0 && p.hab[h] < 5 ? `<button class="paso" data-a="habMas" data-v="${h}" aria-label="Subir ${n}">${ic('mas')}</button>` : ''}</div>`; }).join('')}</div>
         <p class="suave" style="margin-top:14px">Cada tirada suma el bono de la estadística de la izquierda. Cámbiala si tu GM pide otra.</p>`;
     },
     mochila(p) {
-      const gl = { armadura: 'escudo', alquimia: 'frasco', util: 'caja' };
       return `<div class="dinero"><input id="dinero" data-c="dinero" type="number" inputmode="numeric" min="0" aria-label="Dinero" value="${p.dinero ?? 0}"><button class="bt" data-a="moneda" aria-label="Moneda: ${p.moneda}. Cambiar">${p.moneda}</button><button class="paso" data-a="dinero" data-v="-1" data-rep aria-label="Gastar 1">${ic('menos')}</button><button class="paso" data-a="dinero" data-v="1" data-rep aria-label="Recibir 1">${ic('mas')}</button></div>
-        ${p.items.length ? '' : '<p class="suave" style="margin:22px 0">Tu mochila está vacía. Compra algo en la tienda o anota lo que encontraste.</p>'}
-        ${GRUPOS.map(([g, n]) => { const l = p.items.filter(i => i.k === g); return l.length ? `<h2>${n}</h2>${l.map(i => `<button class="objeto" data-a="item" data-v="${i.id}">${i.fig ? dibujoArma(i.fig) : `<span class="glifo">${ic(gl[g] || 'caja')}</span>`}<div><h3>${esc(i.n)}${i.cant !== 1 ? ` × ${i.cant}` : ''}</h3><p>${resumen(i)}</p></div>${p.arma === i.id || p.armadura === i.id ? '<span class="sello">En uso</span>' : ''}</button>`).join('')}` : ''; }).join('')}
-        <button class="bt fuerte ancho pegado" data-a="tienda">${ic('mas')}Agregar o comprar</button>`;
+        ${p.items.length ? '' : '<p class="suave" style="margin:22px 0">Tu mochila está vacía. Compra algo en la tienda o crea tu propio objeto.</p>'}
+        ${GRUPOS.map(([g, n]) => { const l = p.items.filter(i => i.k === g); return l.length ? `<h2>${n}</h2>${l.map(i => `<button class="objeto" data-a="item" data-v="${i.id}">${dib(i)}<div><h3>${esc(i.n)}${i.cant > 1 ? ` × ${i.cant}` : ''}</h3><p>${resumen(i)}</p></div>${p.arma === i.id || p.armadura === i.id ? '<span class="sello">En uso</span>' : i.on ? '<span class="sello">Activo</span>' : ''}</button>`).join('')}` : ''; }).join('')}
+        <div class="fila pegado"><button class="bt fuerte" data-a="crearObjeto">${ic('martillo')}Crear</button><button class="bt" data-a="tienda">${ic('bolsa')}Tienda</button></div>`;
     },
     poderes(p) {
       const L = libres(p).cls, cs = L > 0 ? CLASES : claseMayor(p), h = p.cls.hechicero, q = p.cls.alquimico;
@@ -171,7 +176,7 @@
         <h2>Últimas tiradas</h2>${p.tiradas.length ? `<ul class="registro">${p.tiradas.map(x => `<li><b>${x.t}</b><div><h3>${esc(x.q)}</h3><span>${esc(x.x)}</span></div></li>`).join('')}</ul>` : '<p class="suave">Aquí quedan tus últimas 20 tiradas.</p>'}`;
     },
   };
-  const resumen = i => (i.dado ? `${i.dado}${i.b ? ' + ' + i.b : ''}${i.tac ? ', táctica' : ''}` : i.mit ? `Mitiga ${i.mit}` : esc(i.d || 'Sin descripción'));
+  const resumen = i => [i.dado && `${i.dado}${i.b ? ` ${i.b < 0 ? '−' : '+'} ${Math.abs(i.b)}` : ''}${i.tac ? ', táctica' : ''}`, i.mit && `Mitiga ${i.mit}`, ...(i.ef || []).map(textoEfecto)].filter(Boolean).join(', ') || esc(i.d || 'Sin descripción');
 
   // ---------- creación ----------
   const PASOS = ['Raza', 'Clases', 'Estadísticas', 'Trasfondo', 'Habilidades', 'Aspecto', 'Nombre'];
@@ -205,7 +210,7 @@
     p => {
       const l = libres(p).pts;
       return `<h1>Estadísticas</h1><p>Todas parten en 8. El número chico es el bono que sumas a tus dados.</p>${resta(l, l === 1 ? 'punto por repartir' : 'puntos por repartir', '<button class="bt" data-a="reparto">Repartir por mí</button>')}
-        ${STATS.map(([s, n, t]) => { const [a, b] = masMenos('pts', s, n, p.pts[s] > 0, l > 0 && valor(p, s) < 30); return `<div class="reparte"><span class="letra">${s}</span><div><h3>${n}</h3><p>${t}</p></div>${a}<div class="num"><b>${valor(p, s)}</b><small>${con(mod(p, s))}</small></div>${b}</div>`; }).join('')}`;
+        ${STATS.map(([s, n, t]) => { const [a, b] = masMenos('pts', s, n, p.pts[s] > 0, l > 0 && valor(p, s) < 30); return `<div class="reparte"><span class="letra">${s}</span><div><h3>${n}</h3><p>${t}</p></div>${a}<div class="num"><b>${valor(p, s)}</b><small>${con(modBase(p, s))}</small></div>${b}</div>`; }).join('')}`;
     },
     p => `<h1>¿De dónde vienes?</h1><p>Tu trasfondo trae equipo, un punto de habilidad y un talento propio.</p>${TRASFONDOS.map(t => `<button class="tras" data-a="tras" data-v="${t.id}" aria-pressed="${p.trasfondo === t.id}">${dibujoArma(t.arma[2])}<div><h3>${t.n}</h3><p>${p.trasfondo === t.id ? `${t.r[0]}: ${t.r[1]} Llevas ${t.arma[0].toLowerCase()}, ${t.arm[0].toLowerCase()} (mitiga ${t.arm[1]}) y ${t.obj.map(([n, c]) => (c > 1 ? c + ' ' : '') + n.toLowerCase()).join(', ')}.` : `+1 ${NOMBRE_HAB[t.h]}. ${t.r[0]}.`}</p></div></button>`).join('')}`,
     p => {
@@ -219,7 +224,7 @@
       <label class="campo"><span>Origen</span><select data-c="origen">${LUGARES.map(o => `<option ${p.origen === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
       <div class="fila">${ALINEA.map((l, i) => `<label class="campo" style="flex:1"><span>${i ? 'Moral' : 'Ley'}</span><select data-c="alinea" data-v="${i}">${l.map(o => `<option ${p.alinea[i] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
       ${vista.tipo === 'nuevo' ? `<div class="tira"><div><h3>${p.dinero == null ? 'Dinero inicial' : `Partes con ${p.dinero} ${p.moneda}`}</h3><p>1d20 ${con(mod(p, 'S'))} Suerte</p></div>${p.dinero == null ? '<button class="bt" data-a="tirarDinero">Tirar</button>' : ''}</div>` : ''}
-      <div class="detalle" style="margin-top:12px"><h3>${esc(subtitulo(p))}</h3><p>${10 + mod(p, 'R')} PV, mitigación ${mitig(p)}. ${STATS.map(([s]) => `${s} ${con(mod(p, s))}`).join(', ')}.</p>${pendientes(p)}</div>`,
+      <div class="detalle" style="margin-top:12px"><h3>${esc(subtitulo(p))}</h3><p>${10 + modBase(p, 'R')} PV, mitigación ${mitig(p)}. ${STATS.map(([s]) => `${s} ${con(mod(p, s))}`).join(', ')}.</p>${pendientes(p)}</div>`,
   ];
   function pendientes(p) { const l = libres(p), x = [l.cls > 0 && `${l.cls} de clase`, l.pts > 0 && `${l.pts} de estadística`, l.hab > 0 && `${l.hab} de habilidad`].filter(Boolean); return x.length ? `<p style="margin-top:8px"><strong>Te faltan puntos: ${x.join(', ')}.</strong> Puedes repartirlos después, desde la ficha.</p>` : ''; }
   const pielDe = (r, x) => (r === 'sucubo' ? '#d9685f' : r === 'nosferatu' ? '#e9e1ea' : PIELES.indexOf(x) > 5 || x === '#e9e1ea' ? '#eab995' : x);
@@ -259,7 +264,7 @@
       <div class="tira" style="margin-top:16px"><div><h3>PV máximos: <span id="pvm">${pvMax(p)}</span></h3><p>Ajuste manual, si tu GM lo indica</p></div><button class="paso" data-a="pvExtra" data-v="-1" aria-label="Bajar PV máximos">${ic('menos')}</button><button class="paso" data-a="pvExtra" data-v="1" aria-label="Subir PV máximos">${ic('mas')}</button></div>`);
     cuentaDano();
   }
-  const mitigAhora = () => { const p = P0(), m = mod(p, vista.mente ? 'I' : 'R'); return Math.max(0, m * (vista.blindaje && m > 0 ? 2 : 1) + (armaduraDe(p)?.mit || 0)); };
+  const mitigAhora = () => { const p = P0(), m = mod(p, vista.mente ? 'I' : 'R'); return Math.max(0, m * (vista.blindaje && m > 0 ? 2 : 1) + (armaduraDe(p)?.mit || 0) + suma(p, 'mit')); };
   const leerCant = () => Math.min(999, Math.max(0, parseInt($('#cant')?.value, 10) || 0));
   function cuentaDano() { const n = leerCant(), m = mitigAhora(), e = $('#cuenta'); vista.cant = n; if (e) e.textContent = `${n} de daño − ${m} de mitigación = ${Math.max(0, n - m)}`; }
   function cambiaPV(n) {
@@ -269,17 +274,75 @@
   }
   function hojaItem(id) {
     const p = P0(), i = item(p, id); if (!i) return cerrar();
-    const eq = ['melee', 'rango', 'armadura'].includes(i.k), uso = p.arma === id || p.armadura === id;
-    abrir(i.n, `${i.fig ? `<div style="display:grid;place-items:center">${dibujoArma(i.fig).replace('class="mini-arma"', 'class="mini-arma" style="width:110px;height:140px"')}</div>` : ''}<p>${esc(i.d)}</p>${i.dado || i.mit ? `<p class="suave" style="margin-top:6px">${resumen(i)}</p>` : ''}
+    const eq = EQUIPABLE.includes(i.k), uso = p.arma === id || p.armadura === id, act = activos(i), conmuta = !eq && i.uso === 'activo';
+    abrir(i.n, `<div class="muestra-obj">${dib(i)}</div>${i.d ? `<p class="texto-libre">${esc(i.d)}</p>` : ''}
+      ${i.dado || i.mit || i.ef ? `<ul class="efs">${[i.dado && `Daño ${i.dado}${i.b ? ' ' + con(i.b) : ''}`, i.mit && `Mitiga ${i.mit}`, ...(i.ef || []).map(textoEfecto)].filter(Boolean).map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
+      ${pasivos(i).length ? `<p class="suave">${funciona(p, i) ? 'Está haciendo efecto.' : eq ? 'Hace efecto cuando lo tienes en uso.' : 'Hace efecto cuando lo activas.'}</p>` : ''}
       <div class="tira" style="margin-top:12px"><div><h3>Cantidad: ${i.cant}</h3>${i.precio ? `<p>Vale ${i.precio} ${p.moneda}</p>` : ''}</div><button class="paso" data-a="itemCant" data-v="${id}" data-n="-1" aria-label="Quitar uno" ${i.cant < 2 ? 'disabled' : ''}>${ic('menos')}</button><button class="paso" data-a="itemCant" data-v="${id}" data-n="1" aria-label="Sumar uno">${ic('mas')}</button></div>
-      <div class="apila">${eq ? `<button class="bt fuerte" data-a="equipar" data-v="${id}">${uso ? 'Guardar en la mochila' : i.k === 'armadura' ? 'Ponerse' : 'Empuñar'}</button>` : ''}${i.cura ? `<button class="bt fuerte" data-a="usar" data-v="${id}">Beber: +${i.cura} PV</button>` : ''}${i.vend ? `<button class="bt fuerte" data-a="usar" data-v="${id}">Usar: 1d4 ${con(habil(p, 'supervivencia'))} PV</button>` : ''}<button class="bt" data-a="botar" data-v="${id}">${ic('basura')}Botar</button></div>
-      ${['melee', 'rango'].includes(i.k) ? `<p class="grupo">Cómo se ve</p><div class="caras">${FIGURAS.map(([f, n]) => `<button class="cara" style="padding-top:8px" data-a="fig" data-v="${id}" data-n="${f}" aria-pressed="${i.fig === f}">${dibujoArma(f)}${n}</button>`).join('')}</div>` : ''}`);
+      <div class="apila">${eq ? `<button class="bt fuerte" data-a="equipar" data-v="${id}">${uso ? 'Guardar en la mochila' : i.k === 'armadura' ? 'Ponerse' : 'Empuñar'}</button>` : ''}
+        ${conmuta ? `<button class="bt fuerte" data-a="activar" data-v="${id}">${i.on ? 'Terminar efecto' : i.gasta ? 'Usar y gastar 1' : 'Activar'}</button>` : act.length ? `<button class="bt ${eq ? '' : 'fuerte'}" data-a="usarObj" data-v="${id}">${i.gasta ? 'Usar y gastar 1' : 'Usar'}</button>` : ''}
+        ${i.cura ? `<button class="bt fuerte" data-a="usar" data-v="${id}">Beber: +${i.cura} PV</button>` : ''}${i.vend ? `<button class="bt fuerte" data-a="usar" data-v="${id}">Usar: 1d4 ${con(habil(p, 'supervivencia'))} PV</button>` : ''}
+        <button class="bt" data-a="editarItem" data-v="${id}">${ic('editar')}${i.mio && DB.obj[i.mio] ? 'Editar objeto' : i.mio ? 'Guardar en mis objetos' : 'Crear mi propia versión'}</button><button class="bt" data-a="botar" data-v="${id}">${ic('basura')}Botar</button></div>
+      ${['melee', 'rango'].includes(i.k) && !i.mio ? `<p class="grupo">Cómo se ve</p><div class="caras">${FIGURAS.map(([f, n]) => `<button class="cara" style="padding-top:8px" data-a="fig" data-v="${id}" data-n="${f}" aria-pressed="${i.fig === f}">${dibujoArma(f)}${n}</button>`).join('')}</div>` : ''}`);
   }
   function hojaTienda() {
-    const p = P0(), propio = tienda === 'propio';
-    abrir('Tienda', `<div class="cats" style="top:68px;margin-inline:-18px;padding-inline:18px">${[...GRUPOS, ['propio', 'Otro objeto']].map(([k, n]) => `<button data-a="tiendaCat" data-v="${k}" aria-pressed="${tienda === k}">${n}</button>`).join('')}</div><p class="suave" style="margin-bottom:8px">Tienes <strong>${p.dinero ?? 0} ${p.moneda}</strong></p>
-      ${propio ? `<label class="campo"><span>Nombre</span><input id="it-n" maxlength="80" autocomplete="off"></label><label class="campo"><span>Tipo</span><select id="it-k">${GRUPOS.map(([k, n]) => `<option value="${k}" ${k === 'util' ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo"><span>Daño (armas) o mitigación (armaduras)</span><input id="it-v" autocomplete="off" placeholder="1d10+1 o 2"></label><label class="campo"><span>Descripción</span><input id="it-d" maxlength="400" autocomplete="off"></label><button class="bt fuerte ancho" data-a="propio">Guardar en la mochila</button>`
-        : TIENDA.map((x, i) => (x.k !== tienda ? '' : `<div class="objeto">${x.fig ? dibujoArma(x.fig) : ''}<div><h3>${x.n}</h3><p>${x.dado || x.mit ? resumen(x) + '. ' : ''}${x.d}</p></div><div class="apila" style="flex:none;margin:0;gap:6px;width:118px"><button class="bt fuerte" style="padding:6px 10px" data-a="comprar" data-v="${i}" ${(p.dinero ?? 0) < x.p ? 'disabled' : ''} aria-label="Comprar ${x.n} por ${x.p}">${x.p ? x.p + ' ' + p.moneda : 'Tomar'}</button>${x.p ? `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="gratis" data-v="${i}" aria-label="Agregar ${x.n} sin pagar">Sin pagar</button>` : ''}</div></div>`)).join('')}`);
+    const p = P0(), mios = Object.values(DB.obj).sort((a, b) => b.act - a.act), tiene = p.dinero ?? 0;
+    const fila = (x, v, extra = '') => `<div class="objeto">${dib(x)}<div><h3>${esc(x.n)}</h3><p>${tienda === 'mios' ? resumen(x) : `${x.dado || x.mit ? resumen(x) + '. ' : ''}${x.d}`}</p></div><div class="apila" style="flex:none;margin:0;gap:6px;width:118px"><button class="bt fuerte" style="padding:6px 10px" data-a="comprar" data-v="${v}" ${tiene < x.p ? 'disabled' : ''} aria-label="${x.p ? `Comprar ${esc(x.n)} por ${x.p}` : `Tomar ${esc(x.n)}`}">${x.p ? x.p + ' ' + p.moneda : 'Tomar'}</button>${x.p ? `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="gratis" data-v="${v}" aria-label="Agregar ${esc(x.n)} sin pagar">Sin pagar</button>` : ''}${extra}</div></div>`;
+    abrir('Tienda', `<div class="cats" style="top:68px;margin-inline:-18px;padding-inline:18px">${[['mios', 'Mis objetos'], ...GRUPOS].map(([k, n]) => `<button data-a="tiendaCat" data-v="${k}" aria-pressed="${tienda === k}">${n}</button>`).join('')}</div><p class="suave" style="margin-bottom:8px">Tienes <strong>${tiene} ${p.moneda}</strong></p>
+      ${tienda === 'mios' ? `${mios.length ? mios.map(o => fila({ ...paraMochila(o), p: o.p }, o.id, `<button class="bt" style="padding:4px 10px;min-height:44px" data-a="editarObjeto" data-v="${o.id}" aria-label="Editar ${esc(o.n)}">Editar</button>`)).join('') : '<p style="margin:14px 0">Aquí aparecen los objetos que creas. Solo los ves tú, y sirven para todos tus personajes.</p>'}<button class="bt fuerte ancho" style="margin-top:14px" data-a="crearObjeto">${ic('martillo')}Crear objeto</button>`
+        : TIENDA.map((x, i) => (x.k === tienda ? fila(x, i) : '')).join('')}`);
+  }
+
+  // ---------- taller de objetos ----------
+  const TIPOS = [['util', 'Objeto'], ['alquimia', 'Poción'], ['melee', 'Arma cuerpo a cuerpo'], ['rango', 'Arma a distancia'], ['armadura', 'Armadura']];
+  const numero = (v, n, etiqueta, signo) => `<div class="numero"><button class="paso" data-a="tNum" data-v="${v}" data-n="-1" data-rep aria-label="Bajar ${etiqueta}">${ic('menos')}</button><b data-signo="${signo ? 1 : ''}">${signo ? con(n) : n}</b><button class="paso" data-a="tNum" data-v="${v}" data-n="1" data-rep aria-label="Subir ${etiqueta}">${ic('mas')}</button></div>`;
+  const opciones = (l, x) => l.map(([v, n]) => `<option value="${v}" ${v === x ? 'selected' : ''}>${n}</option>`).join('');
+  const vistaTaller = o => paraMochila({ ...o, n: o.n || 'x' });
+  function hojaTaller() {
+    const o = taller.o, arma = o.k === 'melee' || o.k === 'rango', eq = EQUIPABLE.includes(o.k), y = hoja.open && $('#t-n') ? hoja.scrollTop : 0, x = $('.tira-dib', hoja)?.scrollLeft || 0;
+    const hayPas = o.ef.some(e => !EF[e.t].usa), hayAct = o.ef.some(e => EF[e.t].usa);
+    abrir(taller.edita ? 'Editar objeto' : 'Crear objeto', `<div class="muestra-obj viva" id="t-vista">${dib(vistaTaller(o))}</div>
+      <label class="campo"><span>Nombre</span><input id="t-n" data-o="n" maxlength="80" autocomplete="off" value="${esc(o.n)}" placeholder="Anillo de la mina"></label>
+      <p class="grupo">Tipo</p><div class="chips">${TIPOS.map(([k, n]) => `<button data-a="tSet" data-k="k" data-v="${k}" aria-pressed="${o.k === k}">${n}</button>`).join('')}</div>
+      <p class="grupo">Dibujo</p><div class="tira-dib">${arma ? FIGURAS.map(([f, n]) => `<button class="cara" data-a="tSet" data-k="fig" data-v="${f}" aria-pressed="${o.fig === f}" aria-label="${n}">${dibujoArma(f)}</button>`).join('') : Object.entries(DIBUJOS).map(([f, [n]]) => `<button class="cara" data-a="tSet" data-k="dib" data-v="${f}" aria-pressed="${o.dib === f}" aria-label="${n}">${dibujoObjeto({ dib: f, col: o.col })}</button>`).join('')}</div>
+      ${arma ? '' : `<div class="muestras" style="margin-top:8px">${COLORES.map((c, i) => `<button style="--c:${c}" data-a="tSet" data-k="col" data-v="${c}" aria-pressed="${o.col === c}" aria-label="Color ${i + 1}"></button>`).join('')}</div>`}
+      ${arma ? `<div class="efecto" style="margin-top:18px"><div class="fila"><label class="campo" style="flex:1"><span>Dado de daño</span><select id="t-dado" data-o="dado">${opciones(DADOS.map(d => [d, d]), o.dado)}</select></label><div><p style="font-weight:700;margin-bottom:8px">Daño extra</p>${numero('b', o.b, 'daño extra', 1)}</div></div></div>` : ''}
+      ${o.k === 'armadura' ? `<div class="efecto fila" style="margin-top:18px"><h3 style="flex:1">Mitigación</h3>${numero('mit', o.mit, 'mitigación')}</div>` : ''}
+      <p class="grupo">Efectos</p>
+      ${o.ef.map((e, i) => { const c = EF[e.t]; return `<div class="efecto"><div class="fila"><select id="t-ef${i}" data-o="ef.${i}.t" aria-label="Tipo de efecto"><optgroup label="Mientras funciona">${opciones(EFECTOS.filter(z => !z.usa).map(z => [z.t, z.n]), e.t)}</optgroup><optgroup label="Al usarlo">${opciones(EFECTOS.filter(z => z.usa).map(z => [z.t, z.n]), e.t)}</optgroup></select><button class="paso" data-a="tQuita" data-v="${i}" aria-label="Quitar este efecto">${ic('basura')}</button></div>
+        <div class="fila">${c.k ? `<select id="t-k${i}" data-o="ef.${i}.k" aria-label="${c.k === 'stat' ? 'Estadística' : 'Habilidad'}">${opciones(c.k === 'stat' ? STATS : HABILIDADES, e.k)}</select>` : c.usa ? `<select id="t-d${i}" data-o="ef.${i}.dado" aria-label="Dado">${opciones([['', 'Sin dado'], ...DADOS.map(d => [d, d])], e.dado || '')}</select>` : '<span style="flex:1"></span>'}${numero(`ef.${i}.n`, e.n, 'cantidad', !c.usa || e.dado)}</div><p class="suave" id="t-x${i}">${textoEfecto(e)}</p></div>`; }).join('')}
+      <button class="bt linea ancho" data-a="tEfecto" ${o.ef.length > 11 ? 'disabled' : ''}>${ic('mas')}Agregar efecto</button>
+      ${!eq && (hayPas || o.uso === 'activo') ? `<p class="grupo">¿Cuándo funciona?</p><div class="seg"><button data-a="tSet" data-k="uso" data-v="siempre" aria-pressed="${o.uso !== 'activo'}">Siempre que lo lleve</button><button data-a="tSet" data-k="uso" data-v="activo" aria-pressed="${o.uso === 'activo'}">Cuando lo active</button></div>` : ''}
+      ${eq && hayPas ? '<p class="suave" style="margin-top:12px">Los bonos funcionan mientras lo tengas en uso.</p>' : ''}
+      ${!eq && (hayAct || o.uso === 'activo') ? `<button class="interruptor" style="margin-top:12px" role="switch" aria-checked="${!!o.gasta}" data-a="tGasta">Se gasta al usarlo<i></i></button>` : ''}
+      <label class="campo" style="margin-top:20px"><span>Descripción o efecto especial</span><textarea id="t-d" data-o="d" maxlength="600" style="min-height:104px" placeholder="Brilla cuando hay Stalamina cerca">${esc(o.d)}</textarea></label>
+      <label class="campo"><span>Precio</span><input id="t-p" data-o="p" type="number" inputmode="numeric" min="0" value="${o.p || 0}"></label>
+      <div class="apila">${taller.edita ? '<button class="bt fuerte" data-a="tGuardar">Guardar cambios</button><button class="bt" data-a="tBorrar">' + ic('basura') + 'Borrar de mis objetos</button>' : `<button class="bt fuerte" data-a="tGuardar" data-v="mochila">${taller.item ? 'Guardar objeto' : 'Guardar y echar a la mochila'}</button>${taller.item ? '' : '<button class="bt" data-a="tGuardar">Guardar solo en mis objetos</button>'}`}</div>
+      <p class="suave" style="margin-top:14px">${taller.edita ? 'Los cambios llegan a las mochilas de tus personajes que ya lo tienen.' : 'Queda guardado solo para ti, y lo puedes usar con todos tus personajes.'}</p>`);
+    hoja.scrollTop = y; const z = $('.tira-dib', hoja); if (y || x) z.scrollLeft = x; else $('[aria-pressed=true]', z)?.scrollIntoView({ inline: 'center', block: 'nearest' }); if (!y) hoja.scrollTop = 0;
+  }
+  // "ef.0.n" -> cambia ese dato del objeto en edición
+  function ponTaller(ruta, v) { const c = ruta.split('.'), u = c.pop(), o = c.reduce((a, k) => a[k], taller.o); o[u] = v; return o; }
+  const deItem = i => ({ ...objetoNuevo(), ...structuredClone(i), ef: structuredClone(i.ef || []), uso: i.uso || 'siempre', p: i.p ?? i.precio ?? 0 });
+  function copiasAlDia(o) {
+    const nuevo = paraMochila(o), v = P0(), figAntes = v && figura(v);
+    for (const p of Object.values(DB.pj)) {
+      const l = p.items.filter(i => i.mio === o.id); if (!l.length) continue;
+      conEfecto(p, () => l.forEach(i => { const q = { id: i.id, cant: i.cant, ...(i.on && nuevo.uso === 'activo' && { on: true }) }, { p: precio, ...r } = nuevo; for (const k in i) delete i[k]; Object.assign(i, r, q, { precio });
+        if (p.arma === i.id && !['melee', 'rango'].includes(i.k)) p.arma = null; if (p.armadura === i.id && i.k !== 'armadura') p.armadura = null; }));
+      Almacen.guardar(p);
+    }
+    if (v && figura(v) !== figAntes) redibujar(v.asp, figura(v));
+  }
+  // un efecto que se apaga puede bajar los PV máximos, pero no mata a nadie
+  function conEfecto(p, f) { const antes = pv(p); f(); if (antes && !pv(p)) p.dano = pvMax(p) - 1; if (p === vista.p) refrescarVida(); }
+  async function hacerActivos(p, i) {
+    for (const e of activos(i)) {
+      const [k, c] = e.dado ? partes(e.dado) : [0, 0], dados = Array.from({ length: k }, () => ({ c, v: d(c) })), t = Math.max(0, dados.reduce((a, q) => a + q.v, 0) + e.n);
+      if (k) { await lanzar({ titulo: i.n + (e.t === 'cura' ? ': curación' : ': daño'), dados, total: t, detalle: textoEfecto(e) }); if (vista.p !== p) return; }
+      if (e.t === 'cura') { const x = cambiaPV(t); aviso(x ? `${i.n}: +${x} PV` : `${i.n}: ya tenías toda tu vida`); } else if (!k) aviso(`${i.n} causa ${t} de daño`);
+      if (k && activos(i).length > 1) await new Promise(r => setTimeout(r, 1700));
+    }
   }
   const aCodigo = p => 'LYTEROS1:' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p))));
   const deCodigo = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.trim().replace(/^LYTEROS1:/, '').replace(/\s/g, '')), c => c.charCodeAt(0))));
@@ -311,16 +374,16 @@
       if (vista.gasta && libres(p).pts > 0) { p.pts[v]++; if (!libres(p).pts) vista.gasta = false; reaccion('feliz', 800); guardar(); contenido(); return; }
       d20(NOMBRE_STAT[v], [[NOMBRE_STAT[v], mod(p, v)]]);
     },
-    hab: v => { const p = P0(), s = statHab(p, v); d20(NOMBRE_HAB[v], [[NOMBRE_STAT[s], mod(p, s)], ...(habil(p, v) ? [['de habilidad', habil(p, v)]] : [])]); },
+    hab: v => { const p = P0(), s = statHab(p, v); d20(NOMBRE_HAB[v], [[NOMBRE_STAT[s], mod(p, s)], ...(habil(p, v) ? [['de habilidad', habil(p, v)]] : []), ...objs(p, 'hab', v)]); },
     habMas: v => { const p = P0(); if (libres(p).hab > 0 && p.hab[v] < 5) { p.hab[v]++; guardar(); contenido(); } },
     clsMas: v => { const p = P0(); if (libres(p).cls > 0 && p.cls[v] < 6) { p.cls[v]++; reaccion('feliz', 900); guardar(); contenido(); $('.cabecera p').textContent = subtitulo(p) + (trasDe(p) ? '. ' + trasDe(p).n : ''); } },
-    inic: () => d20('Iniciativa', [['Agilidad', mod(P0(), 'A')]]),
+    inic: () => d20('Iniciativa', [['Agilidad', mod(P0(), 'A')], ...objs(P0(), 'inic')]),
     dist: v => { dist = Math.min(40, Math.max(0, dist + +v)); contenido(); }, impacto: () => { impacto = !impacto; contenido(); },
-    atacar: () => { const p = P0(), a = armaDe(p) || puños, s = a.k === 'melee' ? 'F' : 'P'; d20(a.n, [[NOMBRE_STAT[s], mod(p, s)]], cdArma(a), ['Tirar daño', 'danoArma']); },
+    atacar: () => { const p = P0(), a = armaDe(p) || puños, s = a.k === 'melee' ? 'F' : 'P'; d20(a.n, [[NOMBRE_STAT[s], mod(p, s)], ...objs(p, 'acierto')], cdArma(a), ['Tirar daño', 'danoArma']); },
     danoArma: () => {
-      const p = P0(), a = armaDe(p) || puños, melee = a.k === 'melee', s = melee ? 'F' : 'P', dd = dadoArma(p, a);
-      if (impacto && melee && p.cls.berserker >= 3) return tirarDano('Impacto violento', 1, 20, { v: 1, b: a.b || 0, stat: s });
-      tirarDano('Daño: ' + a.n, dd.n, dd.c, { v: dd.v, b: a.b || 0, tac: a.tac && (melee || DB.reglas.tactica === 'repite'), stat: s });
+      const p = P0(), a = armaDe(p) || puños, melee = a.k === 'melee', s = melee ? 'F' : 'P', dd = dadoArma(p, a), extra = suma(p, 'dano');
+      if (impacto && melee && p.cls.berserker >= 3) return tirarDano('Impacto violento', 1, 20, { v: 1, b: a.b || 0, extra, stat: s });
+      tirarDano('Daño: ' + a.n, dd.n, dd.c, { v: dd.v, b: a.b || 0, extra, tac: a.tac && (melee || DB.reglas.tactica === 'repite'), stat: s });
     },
     hechizo: v => { const [o, n, i] = v.split('-'), h = (o === 'c' ? HECHIZOS : OSCUROS)[n][i], p = P0(); d20(h[0], [['Inteligencia', mod(p, 'I')]], DB.reglas.magia === 'tabla' ? cdMagia(p, +n) : null, h[1] ? ['Tirar daño', 'danoHechizo', v] : null); },
     danoHechizo: v => { const [o, n, i] = v.split('-'), h = (o === 'c' ? HECHIZOS : OSCUROS)[n][i], [k, c] = partes(h[1]); tirarDano('Daño: ' + h[0], k, c, { stat: 'I' }); },
@@ -333,7 +396,7 @@
     dinero: v => { const p = P0(); p.dinero = Math.max(0, (p.dinero ?? 0) + +v); $('#dinero').value = p.dinero; guardar(); },
     item: hojaItem,
     itemCant: (v, b) => { const i = item(P0(), v); i.cant = Math.max(1, i.cant + +b.dataset.n); guardar(); contenido(); const y = hoja.scrollTop; hojaItem(v); hoja.scrollTop = y; },
-    equipar: v => { const p = P0(), i = item(p, v), k = i.k === 'armadura' ? 'armadura' : 'arma'; p[k] = p[k] === v ? null : v; guardar(); cerrar(); contenido(); if (k === 'arma') redibujar(p.asp, figura(p)); aviso(p[k] ? `${i.n}: en uso` : `${i.n}: en la mochila`); },
+    equipar: v => { const p = P0(), i = item(p, v), k = i.k === 'armadura' ? 'armadura' : 'arma'; conEfecto(p, () => { p[k] = p[k] === v ? null : v; }); guardar(); cerrar(); contenido(); if (k === 'arma') redibujar(p.asp, figura(p)); aviso(p[k] ? `${i.n}: en uso` : `${i.n}: en la mochila`); },
     fig: (v, b) => { const p = P0(), i = item(p, v), y = hoja.scrollTop; i.fig = b.dataset.n; guardar(); contenido(); hojaItem(v); hoja.scrollTop = y; if (p.arma === v) redibujar(p.asp, i.fig); },
     usar: v => {
       const p = P0(), i = item(p, v); if (!i) return; if (!p.dano) { cerrar(); return aviso('Ya tienes toda tu vida'); }
@@ -343,17 +406,42 @@
       else aviso(`${i.n}: +${cambiaPV(i.cura)} PV`);
       guardar(); contenido();
     },
-    botar: v => { const p = P0(), i = item(p, v), n = p.items.indexOf(i), eq = p.arma === v ? 'arma' : p.armadura === v ? 'armadura' : null; p.items.splice(n, 1); if (eq) p[eq] = null; guardar(); cerrar(); contenido(); if (eq === 'arma') redibujar(p.asp); aviso(`Botaste ${i.n}`, 'Deshacer', () => { p.items.splice(n, 0, i); if (eq) p[eq] = v; Almacen.guardar(p); if (vista.p === p) { contenido(); if (eq === 'arma') redibujar(p.asp, figura(p)); } }); },
+    botar: v => { const p = P0(), i = item(p, v), n = p.items.indexOf(i), eq = p.arma === v ? 'arma' : p.armadura === v ? 'armadura' : null; conEfecto(p, () => { p.items.splice(n, 1); if (eq) p[eq] = null; }); guardar(); cerrar(); contenido(); if (eq === 'arma') redibujar(p.asp); aviso(`Botaste ${i.n}`, 'Deshacer', () => { p.items.splice(n, 0, i); if (eq) p[eq] = v; Almacen.guardar(p); if (vista.p === p) { refrescarVida(); contenido(); if (eq === 'arma') redibujar(p.asp, figura(p)); } }); },
     tienda: hojaTienda, tiendaCat: v => { tienda = v; const x = $('.cats', hoja).scrollLeft; hojaTienda(); $('.cats', hoja).scrollLeft = x; },
-    comprar: v => { const p = P0(), x = TIENDA[v]; if ((p.dinero ?? 0) < x.p) return; p.dinero = (p.dinero ?? 0) - x.p; recibe(p, x); },
-    gratis: v => recibe(P0(), TIENDA[v]),
-    propio: () => {
-      const p = P0(), n = $('#it-n').value.trim(), k = $('#it-k').value, v = $('#it-v').value.replace(/\s/g, '').toLowerCase();
-      if (!n) { $('#it-n').focus(); return aviso('Ponle un nombre al objeto'); }
-      const x = { n, k, d: $('#it-d').value.trim(), p: 0 }, m = v.match(/^([1-9])d(4|6|8|10|12|20)(?:\+(\d{1,2}))?$/);
-      if (k === 'melee' || k === 'rango') { if (v && !m) { $('#it-v').focus(); return aviso('Escribe el daño así: 1d10 o 1d10+1'); } x.dado = m ? `${m[1]}d${m[2]}` : '1d10'; if (m?.[3]) x.b = +m[3]; x.fig = k === 'melee' ? 'espada' : 'revolver'; }
-      if (k === 'armadura') { if (v && !/^\d{1,2}$/.test(v)) { $('#it-v').focus(); return aviso('Escribe la mitigación como un número'); } x.mit = +v || 1; }
-      recibe(p, x); cerrar();
+    comprar: v => { const p = P0(), x = deTienda(v); if (!x || (p.dinero ?? 0) < x.p) return; p.dinero = (p.dinero ?? 0) - (x.p || 0); recibe(p, x); },
+    gratis: v => recibe(P0(), deTienda(v)),
+    crearObjeto: () => { if (!taller || taller.edita || taller.item) taller = { o: objetoNuevo() }; hojaTaller(); },
+    editarObjeto: v => { taller = { o: deItem(DB.obj[v]), edita: true }; cerrar(); hojaTaller(); },
+    editarItem: v => { const i = item(P0(), v), t = i.mio && DB.obj[i.mio]; taller = t ? { o: deItem(t), edita: true } : { o: { ...deItem(i), id: nuevoId() }, item: v }; if (!t && !i.fig && !i.dib) Object.assign(taller.o, { dib: i.k === 'alquimia' ? 'frasco' : 'cofre' }, i.cura && { ef: [{ t: 'cura', n: i.cura }], gasta: true }, i.vend && { ef: [{ t: 'cura', dado: '1d4', n: 0 }], gasta: true }); delete taller.o.cura; delete taller.o.vend; cerrar(); hojaTaller(); },
+    tSet: (v, b) => { const o = taller.o, k = b.dataset.k; if (k === 'k' && v !== o.k) { if (v === 'alquimia' && !o.ef.length) Object.assign(o, { dib: 'frasco', gasta: true }); if (v === 'rango' && o.k !== 'rango') o.fig = 'revolver'; if (v === 'melee' && o.k !== 'melee') o.fig = 'espada'; } o[k] = v; hojaTaller(); },
+    tNum: (v, b) => {
+      const c = v.split('.'), u = c.at(-1), o = c.slice(0, -1).reduce((a, k) => a[k], taller.o), usa = o.t && EF[o.t].usa && !o.dado, min = u === 'mit' || usa ? 0 : -20; o[u] = Math.min(u === 'mit' ? 20 : 99, Math.max(min, (o[u] || 0) + +b.dataset.n));
+      const e = $('b', b.parentNode); e.textContent = e.dataset.signo ? con(o[u]) : o[u]; if (c[0] === 'ef') $('#t-x' + c[1]).textContent = textoEfecto(o);
+    },
+    tEfecto: () => { taller.o.ef.push(taller.o.k === 'alquimia' && !taller.o.ef.length ? { t: 'cura', dado: '1d4', n: 0 } : { t: 'stat', k: 'F', n: 1 }); hojaTaller(); $('#t-ef' + (taller.o.ef.length - 1)).scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+    tQuita: v => { taller.o.ef.splice(+v, 1); hojaTaller(); },
+    tGasta: () => { taller.o.gasta = !taller.o.gasta; hojaTaller(); },
+    tGuardar: v => {
+      const o = taller.o, p = P0(); o.n = o.n.trim(); if (!o.n) { $('#t-n').focus(); return aviso('Ponle un nombre al objeto'); }
+      o.ef = o.ef.filter(e => (EF[e.t].usa ? e.dado || e.n > 0 : e.n)); if (EQUIPABLE.includes(o.k)) o.uso = 'siempre';
+      const t = sanearObjeto({ ...paraMochila(o), id: o.id, p: o.p }), it = taller.item && item(p, taller.item), edita = taller.edita; Almacen.guardarObjeto(t);
+      if (it) it.mio = t.id;
+      if (edita || it) copiasAlDia(t);
+      taller = null; tienda = 'mios'; cerrar();
+      if (v === 'mochila' && !it) recibe(p, paraMochila(t)); else { contenido(); aviso(edita ? `${t.n}: cambios guardados` : `${t.n}: en mis objetos`); }
+      Almacen.vaciar();
+    },
+    tBorrar: () => { const o = DB.obj[taller.o.id]; taller = null; cerrar(); if (!o) return; Almacen.borrarObjeto(o.id); aviso(`Borraste ${o.n} de tus objetos`, 'Deshacer', () => { Almacen.guardarObjeto(o); Almacen.vaciar(); }); },
+    activar: v => {
+      const p = P0(), i = item(p, v); if (!i || (!i.on && i.cant < 1)) return; const prende = !i.on;
+      conEfecto(p, () => { if (prende) { i.on = true; if (i.gasta) i.cant--; } else { delete i.on; if (!i.cant) p.items = p.items.filter(x => x !== i); } });
+      cerrar(); guardar(); contenido(); if (prende) { reaccion('cura', 900); aviso(`${i.n}: activo`); hacerActivos(p, i); } else aviso(`${i.n}: terminó su efecto`);
+    },
+    usarObj: v => {
+      const p = P0(), i = item(p, v); if (!i || i.cant < 1) return; cerrar();
+      if (!p.dano && activos(i).every(e => e.t === 'cura')) return aviso('Ya tienes toda tu vida');
+      if (i.gasta) conEfecto(p, () => { if (!--i.cant) p.items = p.items.filter(x => x !== i); });
+      guardar(); contenido(); hacerActivos(p, i);
     },
     menu: () => abrir(P0().nombre, `<button class="opcion" data-a="aspecto">${ic('pincel')}Cambiar aspecto</button><button class="opcion" data-a="editar">${ic('editar')}Editar raza, puntos y trasfondo</button><button class="opcion" data-a="compartir">${ic('compartir')}Compartir o respaldar</button><button class="opcion" data-a="reglas">${ic('reglas')}Reglas de la mesa</button><button class="opcion" data-a="borrar">${ic('basura')}Borrar personaje</button>`),
     compartir: () => abrir('Compartir', `<p>Copia este código y envíalo. Quien lo reciba lo pega en «Traer un personaje», en la pantalla principal.</p><textarea class="codigo" id="codigo" readonly aria-label="Código del personaje" style="margin-top:12px">${aCodigo(P0())}</textarea><div class="apila"><button class="bt fuerte" data-a="copiar">Copiar código</button></div>`),
@@ -361,7 +449,7 @@
     importar: () => abrir('Traer un personaje', `<p>Pega aquí el código que te compartieron.</p><textarea class="codigo" id="codigo" aria-label="Código del personaje" style="margin-top:12px" placeholder="LYTEROS1:…"></textarea><div class="apila"><button class="bt fuerte" data-a="traer">Agregar personaje</button></div>`),
     traer: () => { try { const p = sanear(deCodigo($('#codigo').value)); if (!p) throw 0; if (DB.pj[p.id]) { p.id = nuevoId(); } Almacen.guardar(p); Almacen.vaciar(); cerrar(); pestana = 'ficha'; ir('pj-' + p.id); aviso(`${p.nombre || 'Personaje'} llegó a tu lista`); } catch { aviso('Ese código no está completo. Cópialo entero e intenta de nuevo'); } },
     borrar: () => { const p = P0(); cerrar(); Almacen.vaciar(); Almacen.borrar(p.id); ir('personajes'); aviso(`Borraste a ${p.nombre}`, 'Deshacer', () => { Almacen.restaurar(p); if (vista.tipo === 'lista') ruta(); }); },
-    reglas: () => abrir('Reglas de la mesa', `<p class="suave" style="margin-bottom:14px">El manual y tu guía de GM difieren en estos puntos. Elige qué usa tu mesa; vale para todos tus personajes.</p>${REGLAS.map(r => `<p class="grupo">${r.n}</p><div class="seg">${r.op.map(([v, n]) => `<button data-a="regla" data-v="${r.id}" data-n="${v}" aria-pressed="${DB.reglas[r.id] === v}">${n}</button>`).join('')}</div>`).join('')}<p class="suave" style="margin-top:20px">${Almacen.falla ? 'Este navegador no deja guardar datos. Respalda tus personajes con «Compartir».' : Almacen.enNube ? 'Tus personajes se guardan en tu cuenta.' : 'Tus personajes se guardan en este navegador. Respáldalos con «Compartir».'}</p>`),
+    reglas: () => abrir('Reglas de la mesa', `<p class="suave" style="margin-bottom:14px">El manual y tu guía de GM difieren en estos puntos. Elige qué usa tu mesa; vale para todos tus personajes.</p>${REGLAS.map(r => `<p class="grupo">${r.n}</p><div class="seg">${r.op.map(([v, n]) => `<button data-a="regla" data-v="${r.id}" data-n="${v}" aria-pressed="${DB.reglas[r.id] === v}">${n}</button>`).join('')}</div>`).join('')}<p class="suave" style="margin-top:20px">${Almacen.falla ? 'Este navegador no deja guardar datos. Respalda tus personajes con «Compartir».' : Almacen.enNube ? 'Tus personajes y objetos se guardan en tu cuenta.' : 'Tus personajes y objetos se guardan en este navegador. Respáldalos con «Compartir».'}</p>`),
     regla: (v, b) => { DB.reglas[v] = b.dataset.n; Almacen.local(); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (vista.tipo === 'pj') contenido(); },
     // creación
     irPaso: v => { pasoN = +v; if (pasoN !== 5) pila = []; paso(true); const e = $('.escenario'); if (innerWidth < 900 && scrollY > 0) scrollTo(0, 0); if (innerWidth >= 900) scrollTo(0, 0); e.scrollTop = 0; },
@@ -385,12 +473,13 @@
     terminar: () => {
       const p = borrador; p.nombre = p.nombre.trim(); if (!p.nombre) { $('#nombre').focus(); return aviso('Ponle un nombre a tu personaje'); }
       const nuevo = vista.tipo === 'nuevo'; if (nuevo && p.dinero == null) p.dinero = Math.max(0, d(20) + mod(p, 'S'));
-      if (nuevo || p.nivel === 1) p.pvBase = Math.max(1, 10 + mod(p, 'R'));
+      if (nuevo || p.nivel === 1) p.pvBase = Math.max(1, 10 + modBase(p, 'R'));
       p.asp.raza = p.raza; Almacen.guardar(p); Almacen.vaciar(); borrador = null; if (nuevo) try { localStorage.removeItem('lyteros.borrador'); } catch { /* nada que borrar */ }
       pestana = 'ficha'; history.replaceState(null, '', '#pj-' + p.id); ruta(); reaccion('feliz', 1100); if (nuevo) aviso(`${p.nombre} entra a Lyteros con ${p.dinero} ${p.moneda}`);
     },
   };
-  function recibe(p, x) { const i = agregarItem(p, x), k = i.k === 'armadura' ? 'armadura' : ['melee', 'rango'].includes(i.k) ? 'arma' : null; if (k && !p[k]) { p[k] = i.id; if (k === 'arma') redibujar(p.asp, figura(p)); } guardar(); contenido(); if (hoja.open && tienda !== 'propio') { const y = hoja.scrollTop, cx = $('.cats', hoja).scrollLeft; hojaTienda(); hoja.scrollTop = y; $('.cats', hoja).scrollLeft = cx; } aviso(`${i.n}: a la mochila`); }
+  const deTienda = v => (DB.obj[v] ? paraMochila(DB.obj[v]) : TIENDA[v]);
+  function recibe(p, x) { let i; conEfecto(p, () => { i = agregarItem(p, structuredClone(x)); }); const k = i.k === 'armadura' ? 'armadura' : ['melee', 'rango'].includes(i.k) ? 'arma' : null; if (k && !p[k]) { conEfecto(p, () => { p[k] = i.id; }); if (k === 'arma') redibujar(p.asp, figura(p)); } guardar(); contenido(); if (hoja.open) { const y = hoja.scrollTop, cx = $('.cats', hoja).scrollLeft; hojaTienda(); hoja.scrollTop = y; $('.cats', hoja).scrollLeft = cx; } aviso(`${i.n}: a la mochila`); }
 
   // campos que se guardan al escribir
   const C = {
@@ -399,6 +488,14 @@
   };
   document.addEventListener('input', e => {
     if (e.target.id === 'cant') return cuentaDano();
+    const o = e.target.dataset.o;
+    if (o && taller) {
+      const v = e.target.type === 'number' ? Math.min(999999, Math.max(0, parseInt(e.target.value, 10) || 0)) : e.target.value, x = ponTaller(o, v);
+      if (o.endsWith('.t')) { const c = EF[v]; delete x.k; delete x.dado; if (c.k) x.k = c.k === 'stat' ? 'F' : 'arcanos'; if (c.usa) { x.dado = '1d6'; x.n = 0; } else x.n ||= 1; }
+      if (o.endsWith('.dado') && !v) { delete x.dado; x.n = Math.max(1, x.n); }
+      if (e.target.tagName === 'SELECT') { const id = e.target.id; hojaTaller(); $('#' + id)?.focus({ preventScroll: true }); }
+      return;
+    }
     const f = C[e.target.dataset.c]; if (!f) return; f(e.target.value, e.target, vista.tipo === 'pj' ? vista.p : borrador); guardar(); guardaBorrador();
   });
 
