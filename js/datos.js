@@ -138,26 +138,74 @@ const TIENDA = [
 ];
 const GRUPOS = [['melee', 'Cuerpo a cuerpo'], ['rango', 'A distancia'], ['armadura', 'Armaduras'], ['alquimia', 'Alquimia'], ['droga', 'Drogas'], ['util', 'Utilidad']];
 
-// [nombre, dados de daño o null, texto]
+// Grimorio de LyManager: [nombre, dados de daño o null, descripción tal como está allá]
 const HECHIZOS = {
-  1: [['Dardo de plasma', '1d6', 'Proyectil rápido de energía.'], ['Chispa estática', '1d4', 'Leve parálisis: -1 Agilidad por 1 turno.'], ['Brisa cortante', '1d6', 'Ráfaga de aire afilado. Empuja 1 metro.']],
-  2: [['Látigo elemental', '1d8', 'Arma de plasma con más alcance que el cuerpo a cuerpo.'], ['Muro menor', null, 'Barrera de tierra o hielo con 10 PV para cubrirse.'], ['Onda de choque', '1d6', 'Radio de 3 metros alrededor de ti.']],
-  3: [['Esfera ígnea', '1d12', 'Bola de fuego básica.'], ['Atadura terrestre', null, 'Inmoviliza hasta superar una tirada de Fuerza.'], ['Niebla densa', null, 'Todos en el área atacan a distancia con desventaja.']],
-  4: [['Lanza concentrada', '2d10', 'Daño masivo a un objetivo.'], ['Tormenta eléctrica', '3d8', 'Tres rayos de 1d8 que caen donde elijas.'], ['Cúpula de estasis', null, 'Un aliado no puede moverse, pero es invulnerable 1 turno.']],
-  5: [['Fisura volcánica', '4d6', 'A todos los que estén en la línea.'], ['Inversión gravitatoria', null, 'Lanza enemigos al aire: daño de caída y los derriba.'], ['Armadura de plasma', null, '-4 de mitigación para ti y daña a quien te golpee cuerpo a cuerpo.']],
-  6: [['Infierno', '6d6', 'Tormenta de fuego en un área enorme.'], ['Cero absoluto', '4d8', 'Los enemigos pierden su próximo turno.'], ['Singularidad', '5d10', 'Atrae a todos al centro y los aplasta.']],
+  1: [
+    ['Dardo de plasma', '1d6', 'Proyectil rápido de energía. Daño: 1d6.'],
+    ['Chispa estática', '1d4', 'Daño: 1d4. Efecto: El objetivo sufre una leve parálisis (-1 Agilidad 1 turno).'],
+    ['Brisa cortante', '1d6', 'Ráfaga de aire afilado. Daño: 1d6. Efecto: Empuja 1 metro.'],
+  ],
+  2: [
+    ['Látigo elemental', '1d8', 'Arma de plasma sostenida. Daño: 1d8. Mayor alcance que melé.'],
+    ['Muro menor', null, 'Crea una barrera de tierra/hielo con 10 PV para cubrirse.'],
+    ['Onda de choque', '1d6', 'Daño: 1d6 en un radio de 3 metros alrededor del lanzador.'],
+  ],
+  3: [
+    ['Esfera ígnea', '1d12', 'Bola de fuego básica. Daño: 1d12.'],
+    ['Atadura terrestre', null, 'Lodo o raíces atrapan al objetivo. Inmoviliza hasta superar tirada de Fuerza.'],
+    ['Niebla densa', null, 'Crea un área donde todos tienen desventaja para atacar a distancia.'],
+  ],
+  4: [
+    ['Lanza concentrada', '2d10', 'Daño masivo a 1 objetivo: 2d10.'],
+    ['Tormenta eléctrica', '3d8', '3 rayos que caen donde elijas. Cada uno hace 1d8.'],
+    ['Cúpula de estasis', null, 'Protege a 1 aliado; no puede moverse, pero es invulnerable por 1 turno.'],
+  ],
+  5: [
+    ['Fisura volcánica', '4d6', 'Rompe el suelo en línea recta. Daño: 4d6 a todos en la línea.'],
+    ['Inversión gravitatoria', null, 'Lanza a enemigos al aire y los deja caer. Daño de caída y los derriba.'],
+    ['Armadura de plasma', null, 'Da -4 Mitigación al lanzador y daña a quien lo ataque cuerpo a cuerpo.'],
+  ],
+  6: [
+    ['Infierno', '6d6', 'Tormenta de fuego en área enorme. Daño: 6d6. Quema todo el terreno.'],
+    ['Cero absoluto', '4d8', 'Congela el ambiente. Daño: 4d8 y todos los enemigos pierden su próximo turno.'],
+    ['Singularidad', '5d10', 'Agujero negro temporal. Atrae a todos al centro y aplasta por 5d10.'],
+  ],
 };
 const OSCUROS = {
-  1: [['Drenar sangre menor', '1d6', 'Te curas la mitad del daño.'], ['Susurro de terror', null, 'Desventaja en el próximo ataque del objetivo.'], ['Toque de necrosis', '1d4', 'La herida no se puede curar durante ese combate.']],
-  2: [['Mal de ojo', null, '-2 a la mitigación del enemigo por 2 turnos.'], ['Aguja vudú', '1d8', 'Ignora armadura y mitigación física.'], ['Cegar', null, 'Falla ataques a más de 2 metros.']],
-  3: [['Levantar cadáver', '1d6', 'Un cuerpo con 5 PV ataca en tu turno.'], ['Enjambre de moscas', '1d6', 'Daño por turno; impide concentrarse.'], ['Hervir la sangre', '2d6', 'Solo criaturas vivas.']],
-  4: [['Posesión menor', null, 'Obligas a un enemigo a atacar a un aliado suyo.'], ['Explosión de cadáver', '3d6', 'A todos en el radio.'], ['Maldición del eco', null, 'El objetivo sufre el mismo daño que tú por 2 turnos.']],
-  5: [['Robar alma', '4d8', 'Si mata, ganas poder temporal.'], ['Marioneta de carne', null, 'Controlas a un enemigo de mente débil todo el combate.'], ['Banquete oscuro', '3d6', 'Te curas la mitad de todo el daño hecho.']],
-  6: [['Avatar de la muerte', null, 'Inmune a daño físico 2 turnos; matas a quien tenga menos de 20 PV.'], ['Resurrección impía', null, 'Revive a un aliado; pierde 1 punto permanente de estadística.'], ['Palabra de poder: morir', null, 'Muerte instantánea si el objetivo tiene 20 PV o menos.']],
+  1: [
+    ['Drenar sangre menor', '1d6', 'Daño: 1d6. El hechicero se cura la mitad del daño infligido.'],
+    ['Susurro de terror', null, 'Sin daño. El objetivo siente pánico y tiene Desventaja en su próximo ataque.'],
+    ['Toque de necrosis', '1d4', 'Daño: 1d4. La herida no se puede curar con magia ni pociones durante ese combate.'],
+  ],
+  2: [
+    ['Mal de ojo', null, 'Mirada maldita. El enemigo pierde -2 a todas sus tiradas de defensa/mitigación por 2 turnos.'],
+    ['Aguja vudú', '1d8', 'Daño: 1d8. Afecta el interior del cuerpo; ignora cualquier armadura o mitigación física.'],
+    ['Cegar', null, 'Sombras cubren los ojos del objetivo. Falla automáticamente ataques a más de 2 metros de distancia.'],
+  ],
+  3: [
+    ['Levantar cadáver', '1d6', 'Anima 1 cuerpo fresco. Tiene 5 PV, ataca por 1d6 en tu turno y muere de un solo golpe.'],
+    ['Enjambre de moscas', '1d6', 'Daño: 1d6 por turno al objetivo. Lo persigue constantemente e impide su concentración.'],
+    ['Hervir la sangre', '2d6', 'Daño: 2d6. Daño interno masivo. Solo funciona en criaturas vivas.'],
+  ],
+  4: [
+    ['Posesión menor', null, 'Control mental rápido. Obligas a un enemigo a realizar 1 ataque contra un aliado suyo en su turno.'],
+    ['Explosión de cadáver', '3d6', 'Detonas un cuerpo sin vida en el suelo. Daño: 3d6 a todos en el radio de la explosión.'],
+    ['Maldición del eco', null, 'Vínculo de dolor. El objetivo sufre exactamente el mismo daño que reciba el hechicero por 2 turnos.'],
+  ],
+  5: [
+    ['Robar alma', '4d8', 'Daño: 4d8. Si el ataque mata al objetivo, su alma otorga un aumento de poder temporal al hechicero.'],
+    ['Marioneta de carne', null, 'Tomas el control completo de los movimientos de un enemigo de mente débil por todo el combate.'],
+    ['Banquete oscuro', '3d6', 'Daño en área: 3d6. Te curas el 50% de TODO el daño sumado que hagas a los múltiples objetivos.'],
+  ],
+  6: [
+    ['Avatar de la muerte', null, 'Inmune a daño físico por 2 turnos. Tus ataques matan automáticamente si el enemigo tiene menos de 20 PV.'],
+    ['Resurrección impía', null, 'Revive a un aliado caído con 100% de PV. Costo: El revivido pierde 1 punto permanente en una estadística.'],
+    ['Palabra de poder: morir', null, 'Si el objetivo tiene 20 PV o menos, su corazón se detiene al instante.'],
+  ],
 };
 
 const LUGARES = ['Megapoli', 'Luthum', 'Capstalia', 'Kastedely', 'Viflos', 'Brilam', 'Gehema', 'Ferbass', 'Stellium', 'Ubszor', 'Dawar', 'Debhor', 'Devise', 'Insule', 'Polux', 'Shvine', 'Siklain', 'Vogen', 'Krieger', 'Phada Norte', 'Phada Sur', 'Phada Este', 'Phada Oeste'];
-const ALINEA = [['Legal', 'Ilegal', 'Caótico'], ['Empático', 'Egoísta', 'Malo']]; // tal como en la hoja v3.4
+const ALINEA = [['Legal', 'Neutral', 'Ilegal', 'Caótico'], ['Empático', 'Neutral', 'Egoísta', 'Malo']]; // las opciones de LyManager
 
 // Reglas donde el manual y el system prompt no coinciden: cada mesa elige.
 const REGLAS = [

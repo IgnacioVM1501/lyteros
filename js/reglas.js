@@ -3,6 +3,9 @@
 const bono = v => Math.floor((v - 10) / 2);
 const con = n => (n < 0 ? '−' + -n : '+' + n);
 const xpNivel = n => (n <= 5 ? 50 : n <= 10 ? 100 : 200);
+// XP acumulada desde el nivel 1, como la muestra LyManager
+const xpTotal = p => { let t = p.xp; for (let n = 1; n < p.nivel; n++) t += xpNivel(n); return t; };
+const desdeXP = t => { let nivel = 1; while (t >= xpNivel(nivel) && nivel < 99) t -= xpNivel(nivel++); return { nivel, xp: t }; };
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const ceros = l => Object.fromEntries(l.map(k => [k, 0]));
 
@@ -21,6 +24,7 @@ function valor(p, s) {
   const r = razaDe(p), mas = r.mas === '*' ? p.mas : r.mas, menos = r.menos === '*' ? p.menos : r.menos;
   return 8 + p.pts[s] + (mas === s) - (menos === s) + CLASES.reduce((t, c) => t + (c.s === s ? p.cls[c.id] : 0), 0);
 }
+const sinClase = (p, s) => valor(p, s) - CLASES.reduce((t, c) => t + (c.s === s ? p.cls[c.id] : 0), 0); // no puede bajar de 1
 const modBase = (p, s) => bono(valor(p, s));
 const mod = (p, s) => modBase(p, s) + suma(p, 'stat', s); // con lo que aportan los objetos
 const habil = (p, h) => p.hab[h] + (trasDe(p)?.h === h ? 1 : 0);
@@ -111,9 +115,9 @@ function ejemplo() {
 function sanear(o) {
   if (!o || typeof o !== 'object' || !o.pts || !o.cls) return null;
   const b = personajeNuevo(), num = (v, m, M, x = 0) => (Number.isFinite(+v) && v !== null ? Math.min(M, Math.max(m, Math.trunc(+v))) : x), txt = (v, n) => String(v ?? '').slice(0, n);
-  const mapa = (x, base, M) => Object.fromEntries(Object.keys(base).map(k => [k, num(x?.[k], 0, M)]));
+  const mapa = (x, base, M, m = 0) => Object.fromEntries(Object.keys(base).map(k => [k, num(x?.[k], m, M)]));
   const p = { ...b, id: /^[a-z0-9]{6,24}$/.test(o.id) ? o.id : b.id, act: num(o.act, 0, 9e15, Date.now()), nombre: txt(o.nombre, 60), raza: RAZAS.some(r => r.id === o.raza) ? o.raza : 'humano',
-    mas: NOMBRE_STAT[o.mas] ? o.mas : 'F', menos: NOMBRE_STAT[o.menos] ? o.menos : 'S', nivel: num(o.nivel, 1, 99, 1), xp: num(o.xp, 0, 99999), pts: mapa(o.pts, b.pts, 99), cls: mapa(o.cls, b.cls, 6), hab: mapa(o.hab, b.hab, 5),
+    mas: NOMBRE_STAT[o.mas] ? o.mas : 'F', menos: NOMBRE_STAT[o.menos] ? o.menos : 'S', nivel: num(o.nivel, 1, 99, 1), xp: num(o.xp, 0, 99999), pts: mapa(o.pts, b.pts, 99, -7), cls: mapa(o.cls, b.cls, 6), hab: mapa(o.hab, b.hab, 5),
     trasfondo: TRASFONDOS.some(t => t.id === o.trasfondo) ? o.trasfondo : null, pvBase: o.pvBase == null ? null : num(o.pvBase, 1, 999, 10), pvExtra: num(o.pvExtra, -999, 999), dano: num(o.dano, 0, 9999), dinero: o.dinero == null ? null : num(o.dinero, 0, 9999999), moneda: o.moneda === 'TKN' ? 'TKN' : 'BRX', otro: num(o.otro, 0, 9999999),
     alinea: ALINEA.map((l, i) => (l.includes(o.alinea?.[i]) ? o.alinea[i] : l[0])), origen: LUGARES.includes(o.origen) ? o.origen : 'Megapoli', historia: txt(o.historia, 20000), extras: txt(o.extras, 20000) };
   for (const [h] of HABILIDADES) if (NOMBRE_STAT[o.habStat?.[h]]) p.habStat[h] = o.habStat[h];

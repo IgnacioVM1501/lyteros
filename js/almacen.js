@@ -2,7 +2,7 @@
 // Hay dos listas privadas: personajes (pj) y objetos creados (obj).
 const Almacen = (() => {
   const CLAVE = 'lyteros.v1';
-  const datos = { pj: {}, borrados: {}, obj: {}, objBorrados: {}, reglas: { ...REGLAS_BASE }, reglasV: 3, mesa: null };
+  const datos = { pj: {}, borrados: {}, obj: {}, objBorrados: {}, reglas: { ...REGLAS_BASE }, reglasV: 3 };
   const LISTAS = { pj: { m: datos.pj, x: datos.borrados, sana: p => sanear(p), ruta: id => `data/users/${id}` }, obj: { m: datos.obj, x: datos.objBorrados, sana: o => sanearObjeto(o), ruta: id => `data/users/${id}/lists/objetos` } };
   let falla = false, alCambiar = () => {}, reloj;
   const pend = new Set();
@@ -12,11 +12,12 @@ const Almacen = (() => {
     try {
       const o = JSON.parse(localStorage.getItem(CLAVE)); if (!o) return;
       for (const [k, l] of Object.entries(LISTAS)) for (const x of Object.values(o[k] || {})) { const v = l.sana(x); if (v) l.m[v.id] = v; }
-      datos.mesa = sanearMesa(o.mesa); Object.assign(datos.borrados, o.borrados); Object.assign(datos.objBorrados, o.objBorrados);
+      Object.assign(datos.borrados, o.borrados); Object.assign(datos.objBorrados, o.objBorrados);
       for (const r of REGLAS) if (r.op.some(q => q[0] === o.reglas?.[r.id])) datos.reglas[r.id] = o.reglas[r.id];
       // cuando cambia un valor predefinido, quien ya usaba la app lo recibe una sola vez
       if (!(o.reglasV >= 2)) datos.reglas.dano = REGLAS_BASE.dano;
       if (!(o.reglasV >= 3)) datos.reglas.tactica = REGLAS_BASE.tactica;
+      localStorage.removeItem('lyteros.fondo'); // imagen del antiguo mapa de combate
     } catch { /* sin guardado previo o navegador sin permiso */ }
   }
   // una escritura a la vez por ficha; si llegan más cambios, sale solo el último

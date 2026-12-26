@@ -6,7 +6,7 @@
 
   const TRAZOS = {
     ayuda: 'M8 9a4 4 0 1 1 5.500 3.700c-1 .5-1.500 1.200-1.500 2.300M12 19h.01',
-    volver: 'M15 5l-7 7 7 7', mapa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', girar: 'M20 11a8 8 0 1 0-2.500 6M20 5v6h-6', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
+    volver: 'M15 5l-7 7 7 7', martillo: 'M13 5l6 6M10.500 7.500l5-4.500 5 5-4.500 5zM12.500 9.500L4 18l2.500 2.500 8.500-8.500', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', menu: 'M5 12h.01M12 12h.01M19 12h.01',
     pincel: 'M4 20c4 1 6-1 6-4a3 3 0 0 0-5-1c-1 1 0 3-1 5zM9 13L19 3l3 3-10 10', ficha: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', hab: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.300l6.100-.7z',
     bolsa: 'M6 9h12l2 12H4zM8.500 9V7a3.500 3.500 0 0 1 7 0v2', poder: 'M13 2L5 14h6l-1 8 9-13h-6z', libro: 'M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v14c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v14',
     dado: 'M12 2l9 5.500v9L12 22l-9-5.500v-9zM12 7l5 8H7zM12 2v5M21 7.500L17 15M3 7.500L7 15', reglas: 'M12 4v16M5 20h14M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', pegar: 'M12 4v11M7 11l5 5 5-5M4 20h16', compartir: 'M12 16V4M7 8l5-5 5 5M4 14v6h16v-6', basura: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
@@ -18,8 +18,6 @@
   const pips = (n, m) => `<span class="pips" role="img" aria-label="${n} de ${m}">${Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const vars = id => { const c = ESCENAS[id].c; return Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';'); };
   const pintarMundo = id => { document.documentElement.style.cssText = vars(id); $('meta[name=theme-color]').content = ESCENAS[id].c.panel; };
-  const mini = (asp, caja, arma) => avatar(asp, arma).replace('viewBox="-40 -56 380 462"', `viewBox="${caja}"`).replace('class="avatar" ', 'class="avatar mini" aria-hidden="true" ');
-  const CARA = '62 -30 176 210', CUERPO = '40 164 220 240';
   const figura = p => armaDe(p)?.fig;
   const vibra = ms => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
@@ -48,13 +46,13 @@
     clearTimeout(tReac); a.classList.remove('golpe', 'feliz', 'cura', 'cambia'); void a.offsetWidth; a.classList.add(...c.split(' '));
     tReac = setTimeout(() => a.classList.remove('golpe', 'feliz', 'cura', 'cambia'), ms);
   }
-  function redibujar(asp, arma, anima = true) { const a = $('.vivo'); if (a) { a.innerHTML = avatar(asp, arma); if (anima) reaccion('cambia', 450); } }
+  function redibujar(asp, arma, anima = true) { const a = $('.vivo'); if (a) Taller.cambia(a, avatar(asp, arma), () => anima && a.isConnected && reaccion('cambia', 450)); }
   function redibujarEscena(id) { const s = $('.ficha .escena-svg, .crear .escena-svg'); if (s) s.outerHTML = escena(id); pintarMundo(id); }
 
   // ---------- tiradas ----------
   let tRes;
   async function lanzar({ titulo, dados, total, detalle, cd, natural, boton }) {
-    const t = $('#tirada'), r = $('#resultado'), c = ESCENAS[P0()?.asp?.escena || vista.esc || borrador?.asp.escena || 'megapoli'].c;
+    const t = $('#tirada'), r = $('#resultado'), c = ESCENAS[P0()?.asp?.escena || borrador?.asp.escena || 'megapoli'].c;
     clearTimeout(tRes); r.className = ''; r.style.visibility = ''; t.classList.add('on'); vibra(18);
     if (!await Dados.tirar($('#lienzo'), dados, c.acento, '#2a1830')) return;
     const ok = cd == null ? null : total >= cd, nat = natural === 20 ? 'Veinte natural. ' : natural === 1 ? 'Uno natural. ' : '';
@@ -95,14 +93,14 @@
   function lista() {
     const l = Object.values(DB.pj).sort((a, b) => b.act - a.act);
     pintarMundo(l[0]?.asp.escena || 'megapoli'); document.title = 'Lyteros';
-    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button><button class="redondo" data-a="guia" aria-label="Ver el recorrido">${ic('ayuda')}</button></header>`;
+    const cab = `<header><h1>Lyteros</h1><claude-share></claude-share><button class="redondo" data-a="reglas" aria-label="Reglas de la mesa">${ic('reglas')}</button><button class="redondo" data-a="importar" aria-label="Traer un personaje">${ic('pegar')}</button><button class="redondo" data-a="guia" aria-label="Ver el recorrido">${ic('ayuda')}</button></header>`;
     if (!l.length) {
       app.innerHTML = `<main class="lista">${cab}<div class="vacio"><div class="escenario">${escena('megapoli')}<div class="actor vivo"></div></div><div class="texto"><strong>¿Quién eres en Lyteros?</strong><p class="suave">Elige tu raza, viste a tu personaje y juega con la ficha en la mano.</p><button class="bt fuerte" data-a="nuevo">Crear personaje</button><button class="bt" data-a="ejemplo">Probar con uno de ejemplo</button></div></div></main>`;
       const muta = () => { const r = azar(RAZAS).id; redibujar(aspectoAzar(r), azar(FIGURAS)[0]); };
-      muta(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) girando = setInterval(muta, 2600);
+      muta(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) girando = setInterval(() => { if (!Taller.pendientes()) muta(); }, 3400);
       return;
     }
-    app.innerHTML = `<main class="lista">${cab}<div class="carril" tabindex="-1">${l.map(p => `<button class="carta" data-a="abrir" data-v="${p.id}" style="${vars(p.asp.escena)}"><div class="escenario">${escena(p.asp.escena)}<div class="actor ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p))}</div></div><div class="placa"><strong>${esc(p.nombre)}</strong><span>${esc(subtitulo(p))}, nivel ${p.nivel}${pv(p) ? '' : '. Sin vida'}</span><div class="barrita" role="img" aria-label="${pv(p)} de ${pvMax(p)} PV"><i style="width:${pv(p) / pvMax(p) * 100}%"></i></div></div></button>`).join('')}
+    app.innerHTML = `<main class="lista">${cab}<div class="carril" tabindex="-1">${l.map(p => `<button class="carta" data-a="abrir" data-v="${p.id}" style="${vars(p.asp.escena)}"><div class="escenario">${escena(p.asp.escena)}<div class="actor ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p), true)}</div></div><div class="placa"><strong>${esc(p.nombre)}</strong><span>${esc(subtitulo(p))}, nivel ${p.nivel}${pv(p) ? '' : '. Sin vida'}</span><div class="barrita" role="img" aria-label="${pv(p)} de ${pvMax(p)} PV"><i style="width:${pv(p) / pvMax(p) * 100}%"></i></div></div></button>`).join('')}
       <button class="carta nueva" data-a="nuevo" style="${vars('capstalia')}"><div class="escenario">${escena('capstalia')}<div class="actor">${avatar({ ...ASPECTO_BASE, pose: 'guardia', capa: 'larga', cabeza: 'ala' }, 'espada')}</div></div><div class="placa"><strong>Nuevo personaje</strong><span>${borrador ? 'Seguir con el que dejaste a medias' : 'Raza, clase, estadísticas y aspecto'}</span></div></button></div></main>`;
     const ob = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('quieto', !e.isIntersecting)), { root: $('.carril'), threshold: .15 });
     document.querySelectorAll('.carta').forEach(c => ob.observe(c));
@@ -111,9 +109,9 @@
   // ---------- ficha ----------
   function ficha() {
     const p = P0(); pintarMundo(p.asp.escena); document.title = 'Lyteros';
-    app.innerHTML = `<main class="ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p))}</div><div class="sobre"><button class="redondo" data-a="inicio" aria-label="Volver a personajes">${ic('volver')}</button><span class="fila"><button class="redondo" data-a="mapa" aria-label="Mapa de combate">${ic('mapa')}</button><button class="redondo" data-a="aspecto" aria-label="Cambiar aspecto">${ic('pincel')}</button><button class="redondo" data-a="menu" aria-label="Más opciones">${ic('menu')}</button></span></div></div>
+    app.innerHTML = `<main class="ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo ${pv(p) ? '' : 'ko'}">${avatar(p.asp, figura(p), true)}</div><div class="sobre"><button class="redondo" data-a="inicio" aria-label="Volver a personajes">${ic('volver')}</button><span class="fila"><button class="redondo" data-a="aspecto" aria-label="Cambiar aspecto">${ic('pincel')}</button><button class="redondo" data-a="menu" aria-label="Más opciones">${ic('menu')}</button></span></div></div>
       <section class="panel"><div class="cabecera"><div><h1>${esc(p.nombre)}</h1><p>${esc(subtitulo(p))}${trasDe(p) ? `. ${esc(trasDe(p).n)}` : ''}</p></div><div class="nivel"><b id="nivel">${p.nivel}</b>nivel</div></div><div class="vida">${vial(p)}</div><div id="cont" role="tabpanel"></div></section>
-      <nav class="pestanas" role="tablist">${[['ficha', 'Ficha', 'ficha'], ['habilidades', 'Habilidades', 'hab'], ['mochila', 'Mochila', 'bolsa'], ['poderes', 'Poderes', 'poder'], ['historia', 'Historia', 'libro']].map(([k, n, i]) => `<button role="tab" data-a="pestana" data-v="${k}" aria-selected="${pestana === k}">${ic(i)}${n}</button>`).join('')}</nav></main>`;
+      <nav class="pestanas" role="tablist">${[['ficha', 'Ficha', 'ficha'], ['habilidades', 'Habilidades', 'hab'], ['mochila', 'Mochila', 'bolsa'], ['grimorio', 'Grimorio', 'poder'], ['historia', 'Historia', 'libro']].map(([k, n, i]) => `<button role="tab" data-a="pestana" data-v="${k}" aria-selected="${pestana === k}">${ic(i)}${n}</button>`).join('')}</nav></main>`;
     contenido();
   }
   function contenido(anima) { $('#cont').innerHTML = `<div class="${anima ? 'cont' : ''}">${T[pestana](P0())}</div>`; }
@@ -127,6 +125,13 @@
   const marcha = p => { const l = p.items.filter(i => funciona(p, i) && (pasivos(i).length || i.on)); return l.length ? `<h2>Efectos en marcha</h2>${l.map(i => `<button class="objeto" data-a="item" data-v="${i.id}">${dib(i)}<div><h3>${esc(i.n)}</h3><p>${pasivos(i).length ? pasivos(i).map(textoEfecto).join(', ') : esc(i.d || 'Efecto especial')}</p></div>${i.on ? '<span class="sello">Activo</span>' : ''}</button>`).join('')}` : ''; };
   const GLIFO = { armadura: 'escudo', alquimia: 'frasco', util: 'caja' };
   const dib = i => (i.fig ? dibujoArma(i.fig) : i.dib ? dibujoObjeto(i) : `<span class="glifo">${ic(GLIFO[i.k] || 'caja')}</span>`);
+  const clases = p => {
+    const L = libres(p).cls, cs = L > 0 ? CLASES : claseMayor(p), q = p.cls.alquimico;
+    return `<div id="clases"><h2>Clases</h2>${L > 0 ? `<div class="puntos">Tienes ${L} punto${L > 1 ? 's' : ''} de clase. Cada uno sube también la estadística de esa clase.</div>` : ''}
+      ${cs.length ? cs.map(c => { const n = p.cls[c.id]; return `<div class="clase"><h3 class="fila">${c.n}${pips(n, 6)}${L > 0 && n < 6 ? `<button class="paso" style="margin-left:auto" data-a="clsMas" data-v="${c.id}" aria-label="Subir ${c.n}">${ic('mas')}</button>` : ''}</h3>${[[3, c.h3], [6, c.h6]].map(([k, x]) => `<div class="poder ${n < k ? 'cerrado' : ''}"><div class="fila"><div><h3>${x[0]}${n < k ? `, desde nivel ${k}` : ''}</h3><p>${x[1]}</p></div>${c.id === 'comerciante' && k === 3 && n >= 3 ? '<button class="bt" data-a="negociar">Tirar</button>' : ''}</div></div>`).join('')}${n >= 4 && ['berserker', 'soldado'].includes(c.id) ? `<div class="poder"><h3>Maestría de arma</h3><p>Tu dado de daño sube un paso con armas ${c.id === 'soldado' ? 'a distancia' : 'cuerpo a cuerpo'}. La ficha ya lo aplica.</p></div>` : ''}</div>`; }).join('') : '<p class="suave">Aún no tienes niveles de clase.</p>'}</div>
+      ${q ? `<h2>Tus pociones</h2><p class="suave">Efecto según tu nivel de Alquímico (${q}).</p>${[['Curación', `Cura ${q * 2 + 2} PV.`], ['Estadística', `+${q} al bonificador que elijas.`], ['Veneno', `−${q} PV por ronda.`], ['Ácido', `−${q} a la armadura.`], ['Fuego', `d10 + ${q} de daño.`]].map(([n, t]) => `<div class="poder"><div class="fila"><div><h3>${n}</h3><p>${t}</p></div>${n === 'Fuego' ? '<button class="bt" data-a="fuego">Tirar</button>' : ''}</div></div>`).join('')}` : ''}
+      <button class="bt linea ancho" style="margin-top:14px" data-a="editar">${ic('editar')}Editar raza, clases y estadísticas</button>`;
+  };
   const T = {
     ficha(p) {
       const L = libres(p), a = armaDe(p) || puños, dd = dadoArma(p, a), st = a.k === 'melee' ? 'F' : 'P', ar = armaduraDe(p), falta = xpNivel(p.nivel), listo = p.xp >= falta;
@@ -135,7 +140,7 @@
       return `${modoSeg()}
         ${pv(p) ? '' : `<div class="puntos"><span>${esc(p.nombre)} murió.</span><button class="bt" data-a="revivir">Revivir</button></div>`}
         ${listo ? `<div class="puntos"><span>Tienes ${p.xp} XP. Alcanza para el nivel ${p.nivel + 1}.</span><button class="bt" data-a="subir">Subir a nivel ${p.nivel + 1}</button></div>` : ''}
-        ${avisos.length ? `<div class="puntos"><span>Puntos por repartir: ${avisos.join('; ')}.</span><span class="fila envuelve">${L.hab > 0 ? '<button class="bt" data-a="pestana" data-v="habilidades">Ir a habilidades</button>' : ''}${L.cls > 0 ? '<button class="bt" data-a="pestana" data-v="poderes">Ir a clases</button>' : ''}${L.pts > 0 ? `<button class="bt" data-a="gastar">${vista.gasta ? 'Volver a tirar dados' : 'Repartir ahora'}</button>` : ''}</span></div>` : ''}
+        ${avisos.length ? `<div class="puntos"><span>Puntos por repartir: ${avisos.join('; ')}.</span><span class="fila envuelve">${L.hab > 0 ? '<button class="bt" data-a="pestana" data-v="habilidades">Ir a habilidades</button>' : ''}${L.cls > 0 ? '<button class="bt" data-a="irClases">Ir a clases</button>' : ''}${L.pts > 0 ? `<button class="bt" data-a="gastar">${vista.gasta ? 'Volver a tirar dados' : 'Repartir ahora'}</button>` : ''}</span></div>` : ''}
         <div class="meds">${STATS.map(([s, n]) => `<button class="med ${vista.gasta && L.pts > 0 ? 'puede' : ''}" data-a="stat" data-v="${s}" aria-label="${vista.gasta && L.pts > 0 ? 'Subir' : 'Tirar'} ${n}, valor ${valor(p, s)}, bono ${con(mod(p, s))}" title="${n}"><b>${s}</b><span class="${suma(p, 'stat', s) ? 'tocado' : ''}">${con(mod(p, s))}</span><small>${valor(p, s)}</small></button>`).join('')}</div>
         <h2>Combate</h2>
         <div class="arma-caja"><div class="fila">${a.fig ? dibujoArma(a.fig) : ''}<div style="flex:1"><h3>${esc(a.n)}</h3><p class="suave">${impacto && bz ? 'Impacto violento: d20 con ventaja' : textoDado(dd)}${a.b ? ' + ' + a.b : ''}, ${NOMBRE_STAT[st]} ${con(mod(p, st))}</p></div></div>
@@ -149,7 +154,9 @@
         ${marcha(p)}
         <h2>Experiencia</h2><p>${p.xp} de ${falta} XP para el nivel ${p.nivel + 1}</p><div class="xp" style="--v:${Math.min(100, p.xp / falta * 100)}%"><i></i></div>
         <div class="cuatro">${[['combate', 'Combate', 20], ['mision', 'Misión', 50], ['hito', 'Hito', 50], ['critico', 'Crítico', 20]].map(([k, n, x]) => `<button class="bt" data-a="xp" data-v="${k}">${n} +${x}</button>`).join('')}</div>
-        ${evento && cig ? `<button class="bt linea ancho" style="margin-top:8px" data-a="fumar">Fumar un cigarro: +${evento === 'combate' ? 2 : 5} XP (quedan ${cig.cant})</button>` : ''}`;
+        ${evento && cig ? `<button class="bt linea ancho" style="margin-top:8px" data-a="fumar">Fumar un cigarro: +${evento === 'combate' ? 2 : 5} XP (quedan ${cig.cant})</button>` : ''}
+        <label class="xp-total"><span>XP acumulada</span><input class="cuantos" id="xp-total" type="number" inputmode="numeric" min="0" max="9999" value="${xpTotal(p)}"></label>
+        ${clases(p)}`;
     },
     habilidades(p) {
       const L = libres(p).hab;
@@ -166,13 +173,13 @@
         ${GRUPOS.map(([g, n]) => { const l = p.items.filter(i => i.k === g); return l.length ? `<h2>${n}</h2>${l.map(i => `<button class="objeto ${i.cant || i.on ? '' : 'agotado'}" data-a="item" data-v="${i.id}">${dib(i)}<div><h3>${esc(i.n)}${i.cant > 1 || (!i.cant && !i.on) ? ` × ${i.cant}` : ''}</h3><p>${resumen(i)}</p></div>${p.arma === i.id || p.armadura === i.id ? '<span class="sello">En uso</span>' : i.on ? '<span class="sello">Activo</span>' : ''}</button>`).join('')}` : ''; }).join('')}
         <div class="fila pegado"><button class="bt fuerte" data-a="crearObjeto">${ic('martillo')}Crear</button><button class="bt" data-a="tienda">${ic('bolsa')}Tienda</button></div>`;
     },
-    poderes(p) {
-      const L = libres(p).cls, cs = L > 0 ? CLASES : claseMayor(p), h = p.cls.hechicero, q = p.cls.alquimico;
-      const hechizos = (T, o) => Array.from({ length: Math.min(6, h) }, (_, i) => h - i).map(n => T[n].map(([nom, dn, tx], i) => `<div class="poder"><div class="fila"><div><h3>${nom}</h3><p>Nivel ${n}${dn ? `, ${dn}` : ''}. ${tx}</p></div><button class="bt" data-a="hechizo" data-v="${o}-${n}-${i}" aria-label="Lanzar ${nom}">${DB.reglas.magia !== 'tabla' ? 'Lanzar' : cdMagia(p, n) ? 'CD ' + cdMagia(p, n) : 'Automático'}</button></div></div>`).join('')).join('');
-      return `${L > 0 ? `<div class="puntos">Tienes ${L} punto${L > 1 ? 's' : ''} de clase. Cada uno sube también la estadística de esa clase.</div>` : ''}
-        ${cs.length ? cs.map(c => { const n = p.cls[c.id]; return `<h2 class="fila" style="gap:14px">${c.n}${pips(n, 6)}${L > 0 && n < 6 ? `<button class="paso" style="margin-left:auto" data-a="clsMas" data-v="${c.id}" aria-label="Subir ${c.n}">${ic('mas')}</button>` : ''}</h2>${[[3, c.h3], [6, c.h6]].map(([k, x]) => `<div class="poder ${n < k ? 'cerrado' : ''}"><div class="fila"><div><h3>${x[0]}${n < k ? `, desde nivel ${k}` : ''}</h3><p>${x[1]}</p></div>${c.id === 'comerciante' && k === 3 && n >= 3 ? '<button class="bt" data-a="negociar">Tirar</button>' : ''}</div></div>`).join('')}${n >= 4 && ['berserker', 'soldado'].includes(c.id) ? `<div class="poder"><h3>Maestría de arma</h3><p>Tu dado de daño sube un paso con armas ${c.id === 'soldado' ? 'a distancia' : 'cuerpo a cuerpo'}. La ficha ya lo aplica.</p></div>` : ''}`; }).join('') : '<p class="suave">Aún no tienes niveles de clase.</p>'}
-        ${h ? `<h2>Hechizos</h2>${modoSeg()}${hechizos(HECHIZOS, 'c')}<h2>Artes oscuras</h2><p class="suave">Ilegales en varias ciudades.</p>${hechizos(OSCUROS, 'o')}` : ''}
-        ${q ? `<h2>Tus pociones</h2><p class="suave">Efecto según tu nivel de Alquímico (${q}).</p>${[['Curación', `Cura ${q * 2 + 2} PV.`], ['Estadística', `+${q} al bonificador que elijas.`], ['Veneno', `−${q} PV por ronda.`], ['Ácido', `−${q} a la armadura.`], ['Fuego', `d10 + ${q} de daño.`]].map(([n, t]) => `<div class="poder"><div class="fila"><div><h3>${n}</h3><p>${t}</p></div>${n === 'Fuego' ? '<button class="bt" data-a="fuego">Tirar</button>' : ''}</div></div>`).join('')}` : ''}`;
+    grimorio(p) {
+      const h = p.cls.hechicero, b = norm(vista.hechizo || '');
+      const lista = (T, o) => [1, 2, 3, 4, 5, 6].flatMap(n => T[n].map(([nom, dn, tx], i) => (b && !norm(nom + ' ' + tx).includes(b) ? '' : `<div class="poder ${n > h ? 'cerrado' : ''}"><div class="fila"><div><h3>${nom}</h3><p>Nivel ${n}. ${tx}</p></div>${n > h ? `<span class="traba">Hechicero ${n}</span>` : `<button class="bt" data-a="hechizo" data-v="${o}-${n}-${i}" aria-label="Lanzar ${nom}">${DB.reglas.magia !== 'tabla' ? 'Lanzar' : cdMagia(p, n) ? 'CD ' + cdMagia(p, n) : 'Automático'}</button>`}</div></div>`))).join('');
+      const nada = '<p class="suave">Ningún hechizo coincide con tu búsqueda.</p>';
+      return `<input class="buscar" id="hechizo" type="search" autocomplete="off" placeholder="Buscar por nombre o descripción" aria-label="Buscar hechizos" value="${esc(vista.hechizo || '')}">
+        ${h ? modoSeg() : '<p class="suave" style="margin-top:12px">Necesitas niveles de Hechicero para lanzar. Cada nivel desbloquea los hechizos de ese nivel.</p>'}
+        <h2>Magia común</h2>${lista(HECHIZOS, 'c') || nada}<h2>Artes oscuras</h2><p class="suave">Ilegales en varias ciudades.</p>${lista(OSCUROS, 'o') || nada}`;
     },
     historia(p) {
       const t = trasDe(p);
@@ -180,7 +187,7 @@
         <div class="fila">${ALINEA.map((l, i) => `<label class="campo" style="flex:1"><span>${i ? 'Moral' : 'Ley'}</span><select data-c="alinea" data-v="${i}">${l.map(o => `<option ${p.alinea[i] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
         <label class="campo"><span>Origen</span><select data-c="origen">${LUGARES.map(o => `<option ${p.origen === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
         <label class="campo"><span>Historia del personaje</span><textarea data-c="historia" id="historia" placeholder="De dónde viene, qué busca, a quién le debe dinero">${esc(p.historia)}</textarea></label>
-        <label class="campo"><span>Notas de la campaña</span><textarea data-c="extras" id="extras" placeholder="Pistas, nombres, deudas, promesas">${esc(p.extras)}</textarea></label>
+        <label class="campo"><span>Extras, habilidades especiales y modificadores</span><textarea data-c="extras" id="extras" placeholder="Ventajas, habilidades especiales de raza o clase, notas">${esc(p.extras)}</textarea></label>
         <h2>Últimas tiradas</h2>${p.tiradas.length ? `<ul class="registro">${p.tiradas.map(x => `<li><b>${x.t}</b><div><h3>${esc(x.q)}</h3><span>${esc(x.x)}</span></div></li>`).join('')}</ul>` : '<p class="suave">Aquí quedan tus últimas 20 tiradas.</p>'}`;
     },
   };
@@ -191,11 +198,11 @@
   const guardaBorrador = () => { if (vista.tipo !== 'nuevo') return; try { localStorage.setItem('lyteros.borrador', JSON.stringify(borrador)); } catch { /* sin permiso */ } };
   function crear() {
     const p = borrador, solo = vista.tipo === 'aspecto'; pintarMundo(p.asp.escena); document.title = 'Lyteros';
-    app.innerHTML = `<main class="crear ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo">${avatar(p.asp, figura(p))}</div><div class="sobre"><button class="redondo" data-a="salir" aria-label="Salir sin terminar">${ic('cerrar')}</button><span class="fila" id="extra-editor"></span></div></div><section class="panel" id="paso"></section><div class="barra" id="barra"></div></main>`;
+    app.innerHTML = `<main class="crear ficha"><div class="escenario">${escena(p.asp.escena)}<div class="actor vivo">${avatar(p.asp, figura(p), true)}</div><div class="sobre"><button class="redondo" data-a="salir" aria-label="Salir sin terminar">${ic('cerrar')}</button><span class="fila" id="extra-editor"></span></div></div><section class="panel" id="paso"></section><div class="barra" id="barra"></div></main>`;
     if (solo) pasoN = 5; paso();
   }
   function paso(anima) {
-    const p = borrador, solo = vista.tipo === 'aspecto', y = scrollY, ult = pasoN === 6; $('.crear').classList.toggle('editando', pasoN === 5);
+    const p = borrador, solo = vista.tipo === 'aspecto', y = scrollY, ult = pasoN === 6; $('.crear').classList.toggle('editando', pasoN === 5); $('.crear .actor').classList.toggle('cerca', pasoN === 5 && ['cara', 'pelo', 'cabeza'].includes(cat));
     $('#paso').innerHTML = `${solo ? '' : `<div class="progreso">${PASOS.map((n, i) => `<button data-a="irPaso" data-v="${i}" class="${i < pasoN ? 'ya' : ''}" ${i === pasoN ? 'aria-current="step"' : ''} aria-label="Paso ${i + 1}: ${n}"></button>`).join('')}</div>`}<div class="${anima ? 'cont' : ''}">${S[pasoN](p)}</div>`;
     $('#barra').innerHTML = solo ? '<button class="bt fuerte" data-a="listoAspecto">Guardar aspecto</button>' : `${pasoN ? '<button class="bt" data-a="irPaso" data-v="' + (pasoN - 1) + '">Atrás</button>' : ''}<button class="bt fuerte" data-a="${ult ? 'terminar' : 'irPaso'}" data-v="${pasoN + 1}">${ult ? (vista.tipo === 'editar' ? 'Guardar cambios' : 'Crear personaje') : 'Seguir: ' + PASOS[pasoN + 1].toLowerCase()}</button>`;
     $('#extra-editor').innerHTML = pasoN === 5 ? `<button class="redondo" data-a="deshacer" aria-label="Deshacer" ${pila.length ? '' : 'disabled'}>${ic('deshacer')}</button><button class="redondo" data-a="azar" aria-label="Aspecto al azar">${ic('dado')}</button>` : '';
@@ -208,7 +215,7 @@
       const r = razaDe(p), opc = (k, no) => STATS.map(([s, n]) => `<option value="${s}" ${p[k] === s ? 'selected' : ''} ${p[no] === s ? 'disabled' : ''}>${n}</option>`).join('');
       return `<h1>¿De qué raza eres?</h1><p>Define tu cuerpo y dos de tus estadísticas.</p>
         <div class="detalle"><h3>${r.n}</h3><p>${r.d}</p>${r.mas === '*' ? `<div class="fila"><label class="campo"><span>+1 en</span><select data-c="mas">${opc('mas', 'menos')}</select></label><label class="campo"><span>−1 en</span><select data-c="menos">${opc('menos', 'mas')}</select></label></div>` : r.mas ? `<div class="bonos"><span>+1 ${NOMBRE_STAT[r.mas]}</span><span>−1 ${NOMBRE_STAT[r.menos]}</span></div>` : ''}</div>
-        <div class="caras">${RAZAS.map(x => `<button class="cara" data-a="raza" data-v="${x.id}" aria-pressed="${x.id === p.raza}">${mini({ ...p.asp, raza: x.id, piel: x.id === p.raza ? p.asp.piel : pielDe(x.id, p.asp.piel), pelaje: x.id === p.raza ? p.asp.pelaje : pelajeDe(x.id), cabeza: 'nada', barba: 'nada' }, '34 -34 232 214')}${x.n.replace(/^Dawag (.)/, (m, c) => c.toUpperCase())}</button>`).join('')}</div>`;
+        <div class="caras">${RAZAS.map(x => `<button class="cara" data-a="raza" data-v="${x.id}" aria-pressed="${x.id === p.raza}">${miniatura({ ...p.asp, raza: x.id, piel: x.id === p.raza ? p.asp.piel : pielDe(x.id, p.asp.piel), pelaje: x.id === p.raza ? p.asp.pelaje : pelajeDe(x.id), cabeza: 'nada', barba: 'nada' }, 'raza')}${x.n.replace(/^Dawag (.)/, (m, c) => c.toUpperCase())}</button>`).join('')}</div>`;
     },
     p => {
       const l = libres(p).cls;
@@ -217,8 +224,8 @@
     },
     p => {
       const l = libres(p).pts;
-      return `<h1>Estadísticas</h1><p>Todas parten en 8. El número chico es el bono que sumas a tus dados.</p>${resta(l, l === 1 ? 'punto por repartir' : 'puntos por repartir', '<button class="bt" data-a="reparto">Repartir por mí</button>')}
-        ${STATS.map(([s, n, t]) => { const [a, b] = masMenos('pts', s, n, p.pts[s] > 0, l > 0 && valor(p, s) < 30); return `<div class="reparte"><span class="letra">${s}</span><div><h3>${n}</h3><p>${t}</p></div>${a}<div class="num"><b>${valor(p, s)}</b><small>${con(modBase(p, s))}</small></div>${b}</div>`; }).join('')}`;
+      return `<h1>Estadísticas</h1><p>Todas parten en 8, y puedes bajar una para subir otra. El número chico es el bono que sumas a tus dados.</p>${resta(l, l === 1 ? 'punto por repartir' : 'puntos por repartir', '<button class="bt" data-a="reparto">Repartir por mí</button>')}
+        ${STATS.map(([s, n, t]) => { const [a, b] = masMenos('pts', s, n, sinClase(p, s) > 1, l > 0); return `<div class="reparte"><span class="letra">${s}</span><div><h3>${n}</h3><p>${t}</p></div>${a}<div class="num"><b>${valor(p, s)}</b><small>${con(modBase(p, s))}</small></div>${b}</div>`; }).join('')}`;
     },
     p => `<h1>¿De dónde vienes?</h1><p>Tu trasfondo trae equipo, un punto de habilidad y un talento propio.</p>${TRASFONDOS.map(t => `<button class="tras" data-a="tras" data-v="${t.id}" aria-pressed="${p.trasfondo === t.id}">${dibujoArma(t.arma[2])}<div><h3>${t.n}</h3><p>${p.trasfondo === t.id ? `${t.r[0]}: ${t.r[1]} Llevas ${t.arma[0].toLowerCase()}, ${t.arm[0].toLowerCase()} (mitiga ${t.arm[1]}) y ${t.obj.map(([n, c]) => (c > 1 ? c + ' ' : '') + n.toLowerCase()).join(', ')}.` : `+1 ${NOMBRE_HAB[t.h]}. ${t.r[0]}.`}</p></div></button>`).join('')}`,
     p => {
@@ -244,13 +251,13 @@
     const a = p.asp, an = esAnimal(a.raza), ala = ['sucubo', 'pixie', 'polilla', 'murcielago'].includes(a.raza);
     const chips = (t, k) => `<p class="grupo">${t}</p><div class="chips">${OPC[k].map(([v, n]) => `<button data-a="asp" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${n}</button>`).join('')}</div>`;
     const col = (t, k, l) => `<p class="grupo">${t}</p><div class="muestras">${l.map((c, i) => `<button style="--c:${c}" data-a="asp" data-k="${k}" data-v="${c}" aria-pressed="${a[k] === c}" aria-label="${t} ${i + 1}"></button>`).join('')}</div>`;
-    const dib = (k, caja, extra = {}, cl = '') => `<div class="caras">${OPC[k].map(([v, n]) => `<button class="cara ${cl}" data-a="asp" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${mini({ ...a, ...extra, [k]: v }, caja)}${n}</button>`).join('')}</div>`;
+    const dib = (k, caja, extra = {}, cl = '') => `<div class="caras">${OPC[k].map(([v, n]) => `<button class="cara ${cl}" data-a="asp" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${miniatura({ ...a, ...extra, [k]: v }, caja)}${n}</button>`).join('')}</div>`;
     const C = {
       cuerpo: () => chips('Contextura', 'cuerpo') + chips('Altura', 'alto') + chips('Pose', 'pose') + (an ? chips('Rasgos', 'rasgo') : '') + (ala ? `<p class="grupo">Alas</p><div class="chips"><button data-a="asp" data-k="alas" data-v="true" aria-pressed="${a.alas}">Con alas</button><button data-a="asp" data-k="alas" data-v="false" aria-pressed="${!a.alas}">Sin alas</button></div>` : '') + col('Piel', 'piel', PIELES) + (an ? col('Pelaje', 'pelaje', PELAJES) : ''),
       cara: () => chips('Ojos', 'ojos') + col('Color de ojos', 'ojosC', IRIS) + chips('Cejas', 'cejas') + chips('Boca', 'boca') + chips('Barba', 'barba') + chips('Detalles', 'extra'),
-      pelo: () => col('Color de pelo', 'peloC', PELOS) + '<p class="grupo">Peinado</p>' + dib('pelo', CARA, { cabeza: 'nada', barba: 'nada', alas: false }),
-      ropa: () => '<p class="grupo">Prenda</p>' + dib('ropa', CUERPO, { capa: 'nada', pose: 'relajado', alto: 'medio', pelo: 'calvo', cabeza: 'nada', alas: false }, 'bajo') + col('Color principal', 'ropaA', TELAS) + col('Color secundario', 'ropaB', TELAS) + col('Pantalón', 'pant', TELAS) + col('Botas', 'botas', TELAS),
-      cabeza: () => dib('cabeza', '46 -62 208 244') + col('Color', 'cabezaC', TELAS),
+      pelo: () => col('Color de pelo', 'peloC', PELOS) + '<p class="grupo">Peinado</p>' + dib('pelo', 'cara', { cabeza: 'nada', barba: 'nada', alas: false }),
+      ropa: () => '<p class="grupo">Prenda</p>' + dib('ropa', 'prenda', { pelo: 'calvo', cabeza: 'nada', alas: false, barba: 'nada', extra: 'nada' }, 'bajo') + col('Color principal', 'ropaA', TELAS) + col('Color secundario', 'ropaB', TELAS) + col('Pantalón', 'pant', TELAS) + col('Botas', 'botas', TELAS),
+      cabeza: () => dib('cabeza', 'gorro', { alas: false }) + col('Color', 'cabezaC', TELAS),
       capa: () => chips('Largo', 'capa') + col('Color', 'capaC', TELAS),
       escena: () => `<div class="vistas">${Object.entries(ESCENAS).map(([k, e]) => `<button class="vista mini" style="--p:${e.c.panel}" data-a="asp" data-k="escena" data-v="${k}" aria-pressed="${a.escena === k}">${escena(k)}<b>${e.n}</b></button>`).join('')}</div><p class="suave" style="margin-top:12px">La ciudad también cambia los colores de tu ficha.</p>`,
     };
@@ -269,7 +276,8 @@
       ${p.cls.mercenario >= 3 ? `<button class="interruptor" role="switch" aria-checked="${!!vista.blindaje}" data-a="opDano" data-v="blindaje">Blindaje humano: duplica tu Resistencia<i></i></button>` : ''}
       ${p.cls.hechicero >= 6 ? `<button class="interruptor" role="switch" aria-checked="${!!vista.mente}" data-a="opDano" data-v="mente">Daño mágico: mitiga con Inteligencia<i></i></button>` : ''}
       <div class="apila"><button class="bt fuerte" data-a="recibir" data-v="1">Recibir daño mitigado</button><button class="bt" data-a="recibir" data-v="0">Recibir daño directo</button><button class="bt" data-a="curar">Curar</button></div>
-      <div class="tira" style="margin-top:16px"><div><h3>PV máximos: <span id="pvm">${pvMax(p)}</span></h3><p>Ajuste manual, si tu GM lo indica</p></div><button class="paso" data-a="pvExtra" data-v="-1" aria-label="Bajar PV máximos">${ic('menos')}</button><button class="paso" data-a="pvExtra" data-v="1" aria-label="Subir PV máximos">${ic('mas')}</button></div>`);
+      <div class="tira" style="margin-top:16px"><div><h3>PV actuales</h3><p>Escríbelos directamente</p></div><input class="cuantos" id="pv-ahora" type="number" inputmode="numeric" min="0" value="${pv(p)}" aria-label="PV actuales"></div>
+      <div class="tira"><div><h3>PV máximos: <span id="pvm">${pvMax(p)}</span></h3><p>Ajuste manual, si tu GM lo indica</p></div><button class="paso" data-a="pvExtra" data-v="-1" aria-label="Bajar PV máximos">${ic('menos')}</button><button class="paso" data-a="pvExtra" data-v="1" aria-label="Subir PV máximos">${ic('mas')}</button></div>`);
     cuentaDano();
   }
   const mitigAhora = () => { const p = P0(), m = mod(p, vista.mente ? 'I' : 'R'); return Math.max(0, m * (vista.blindaje && m > 0 ? 2 : 1) + (armaduraDe(p)?.mit || 0) + suma(p, 'mit')); };
@@ -462,6 +470,7 @@
       guardar(); contenido(); hacerActivos(p, i);
     },
     guia: () => guia.empezar(),
+    irClases: () => $('#clases').scrollIntoView({ block: 'start', behavior: 'smooth' }),
     menu: () => abrir(P0().nombre, `<button class="opcion" data-a="aspecto">${ic('pincel')}Cambiar aspecto</button><button class="opcion" data-a="editar">${ic('editar')}Editar raza, puntos y trasfondo</button><button class="opcion" data-a="compartir">${ic('compartir')}Compartir o respaldar</button><button class="opcion" data-a="reglas">${ic('reglas')}Reglas de la mesa</button><button class="opcion" data-a="guia">${ic('ayuda')}Ver el recorrido</button><button class="opcion" data-a="borrar">${ic('basura')}Borrar personaje</button>`),
     compartir: () => abrir('Compartir', `<p>Copia este código y envíalo. Quien lo reciba lo pega en «Traer un personaje», en la pantalla principal.</p><textarea class="codigo" id="codigo" readonly aria-label="Código del personaje" style="margin-top:12px">${aCodigo(P0())}</textarea><div class="apila"><button class="bt fuerte" data-a="copiar">Copiar código</button></div>`),
     copiar: async () => { const c = $('#codigo'); try { await navigator.clipboard.writeText(c.value); aviso('Código copiado'); } catch { c.focus(); c.select(); aviso('Mantén presionado el texto para copiarlo'); } },
@@ -474,7 +483,7 @@
     irPaso: v => { pasoN = +v; if (pasoN !== 5) pila = []; paso(true); const e = $('.escenario'); if (innerWidth < 900 && scrollY > 0) scrollTo(0, 0); if (innerWidth >= 900) scrollTo(0, 0); e.scrollTop = 0; },
     raza: v => { const p = borrador; p.asp = { ...p.asp, raza: v, piel: pielDe(v, p.asp.piel), pelaje: pelajeDe(v) }; p.raza = v; redibujar(p.asp, figura(p)); paso(); },
     cls: (v, b) => { const p = borrador, n = +b.dataset.n; if (n > 0 ? libres(p).cls < 1 || p.cls[v] > 5 : !p.cls[v]) return; p.cls[v] += n; paso(); },
-    pts: (v, b) => { const p = borrador, n = +b.dataset.n; if (n > 0 ? libres(p).pts < 1 || valor(p, v) > 29 : !p.pts[v]) return; p.pts[v] += n; paso(); },
+    pts: (v, b) => { const p = borrador, n = +b.dataset.n; if (n > 0 ? libres(p).pts < 1 : sinClase(p, v) <= 1) return; p.pts[v] += n; paso(); },
     habP: (v, b) => { const p = borrador, n = +b.dataset.n; if (n > 0 ? libres(p).hab < 1 || p.hab[v] > 4 : !p.hab[v]) return; p.hab[v] += n; paso(); },
     reparto: () => {
       const p = borrador, ks = STATS.map(s => s[0]), peso = { F: 1, P: 1, R: 3, C: 1, I: 1, A: 3, S: 1 };
@@ -512,6 +521,7 @@
   };
   document.addEventListener('input', e => {
     if (e.target.id === 'cant') return cuentaDano();
+    if (e.target.id === 'hechizo') { vista.hechizo = e.target.value; contenido(); const c = $('#hechizo'); c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); return; }
     if (e.target.id === 'busca') { vista.busca = e.target.value; hojaTienda(); const c = $('#busca'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); return; }
     const o = e.target.dataset.o;
     if (o && taller) {
@@ -522,6 +532,13 @@
       return;
     }
     const f = C[e.target.dataset.c]; if (!f) return; f(e.target.value, e.target, vista.tipo === 'pj' ? vista.p : borrador); guardar(); guardaBorrador();
+  });
+
+  // estos dos se aplican al terminar de escribir, para no subir de nivel ni morir a medio número
+  document.addEventListener('change', e => {
+    if (vista.tipo !== 'pj') return; const p = P0(), v = Math.max(0, parseInt(e.target.value, 10) || 0);
+    if (e.target.id === 'xp-total') { const antes = p.nivel; conEfecto(p, () => Object.assign(p, desdeXP(Math.min(9999, v)))); evento = null; $('#nivel').textContent = p.nivel; guardar(); contenido(); if (p.nivel > antes) { reaccion('feliz cura', 1200); aviso(`Nivel ${p.nivel}: +${p.nivel - antes} PV y puntos nuevos`); } }
+    if (e.target.id === 'pv-ahora') { if (sinVida(p)) return; cambiaPV(Math.min(v, pvMax(p)) - pv(p)); e.target.value = pv(p); }
   });
 
   // clic, más repetición al mantener presionado en los botones + y −
@@ -549,16 +566,11 @@
   addEventListener('pointermove', e => { mov.x = e.clientX / innerWidth * 2 - 1; pide(); }, { passive: true });
   addEventListener('scroll', pide, { passive: true });
 
-  // ---------- mapa de combate ----------
-  const mapa = crearMapa({ $, esc, ic, abrir, cerrar, aviso, mini, lanzar, d20, app, DB, ir, pintarMundo, verFicha: id => { pestana = 'ficha'; ir('pj-' + id); } });
-  Object.assign(A, mapa.acciones);
-
   // ---------- recorrido ----------
   const guia = crearGuia({
     $, esc, ic, app, A, reaccion, cambiaPV, quitarTirada, cerrar, aviso, ir, hayPj: () => Object.keys(DB.pj).length > 0, volver: () => ruta(),
     verPj: (p, pes, mismo) => { clearInterval(girando); vista = { tipo: 'pj', p, demo: true }; modo = 0; dist = 1; impacto = false; if (mismo) return A.pestana(pes); pestana = pes; ficha(); },
-    verMapa: m => { clearInterval(girando); mapa.probar(m); if (m) { vista = { tipo: 'mapa', esc: 'devise' }; mapa.pantalla(); } },
-    verLista: () => { clearInterval(girando); mapa.probar(null); vista = { tipo: 'lista' }; lista(); },
+    verLista: () => { clearInterval(girando); vista = { tipo: 'lista' }; lista(); },
   });
 
   // ---------- rutas ----------
@@ -569,7 +581,6 @@
     if (t === 'pj' && p) { vista = { tipo: 'pj', p }; ficha(); }
     else if ((t === 'editar' || t === 'aspecto') && p) { vista = { tipo: t }; borrador = structuredClone(p); pila = []; crear(); }
     else if (t === 'nuevo') { vista = { tipo: 'nuevo' }; if (!borrador || DB.pj[borrador.id]) { borrador = leerBorrador() || personajeNuevo(); pasoN = 0; } pila = []; crear(); }
-    else if (t === 'mapa') { vista = { tipo: 'mapa', esc: Object.values(DB.pj).sort((a, b) => b.act - a.act)[0]?.asp.escena }; mapa.pantalla(); }
     else { vista = { tipo: 'lista' }; if (borrador && DB.pj[borrador.id]) borrador = null; borrador ||= leerBorrador(); lista(); }
     scrollTo(0, 0);
   }
